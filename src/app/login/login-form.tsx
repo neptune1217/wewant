@@ -34,7 +34,7 @@ export function LoginForm() {
         <Label htmlFor="password">비밀번호</Label>
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </div>
-      <Button type="submit" disabled={pending} className="mt-2">
+      <Button type="submit" size="lg" disabled={pending} className="mt-2 w-full">
         {pending ? "로그인 중…" : "로그인"}
       </Button>
     </form>

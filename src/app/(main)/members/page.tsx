@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -29,20 +30,15 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
   const query = filterToQuery(filter);
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">위원 조회</h1>
-          <p className="text-sm text-muted-foreground">
-            {isAdmin(user)
-              ? "모든 위원회의 위원을 조회합니다."
-              : "본인 담당 위원회와 열람 승인 기간 중인 위원회의 위원만 조회됩니다."}
-          </p>
-        </div>
-        <Link href="/committees" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-          ← 위원회 목록
-        </Link>
-      </div>
+    <section className="flex flex-col gap-5">
+      <PageHeader
+        title="위원 조회"
+        description={
+          isAdmin(user)
+            ? "모든 위원회의 위원을 조건으로 걸러 보고 엑셀로 내보냅니다."
+            : "본인 담당 위원회와 열람 승인 기간 중인 위원회의 위원만 조회됩니다."
+        }
+      />
 
       <form method="get" className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-card p-5 sm:grid-cols-3 lg:grid-cols-5">
         <Field label="성명" htmlFor="f-name">

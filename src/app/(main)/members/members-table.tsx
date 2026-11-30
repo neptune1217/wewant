@@ -70,5 +70,5 @@ const columns: DataColumn<MemberRow>[] = [
 ];
 
 export function MembersTable({ rows }: { rows: MemberRow[] }) {
-  return <DataTable columns={columns} data={rows} searchable={false} emptyMessage="조건에 맞는 위원이 없습니다." />;
+  return <DataTable columns={columns} data={rows} searchable={false} showCount={false} emptyMessage="조건에 맞는 위원이 없습니다." />;
 }

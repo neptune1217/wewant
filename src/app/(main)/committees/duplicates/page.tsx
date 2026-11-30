@@ -1,8 +1,9 @@
+import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DupWarningIcon } from "@/components/dup-warning-icon";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -60,19 +61,11 @@ export default async function DuplicatesPage({ searchParams }: PageProps<"/commi
   );
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">중복위촉 조회</h1>
-          <p className="text-sm text-muted-foreground">
-            위촉직 건수는 운영 중(승인된 활성) 위원회에서 지금 재임 중인 위촉직만 셉니다. 당연직은 세지 않습니다.
-            {` ${DUP_WARN_THRESHOLD}개 이상이면 경고 아이콘이 붙습니다(조례상 3개까지가 원칙, 입력은 막지 않음).`}
-          </p>
-        </div>
-        <Link href="/committees" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-          ← 위원회 목록
-        </Link>
-      </div>
+    <section className="flex flex-col gap-5">
+      <PageHeader
+        title="중복위촉 조회"
+        description={`위촉직 건수는 운영 중(승인된 활성) 위원회에서 지금 재임 중인 위촉직만 셉니다. 당연직은 세지 않습니다. ${DUP_WARN_THRESHOLD}개 이상이면 경고 아이콘이 붙습니다(조례상 3개까지가 원칙, 입력은 막지 않음).`}
+      />
 
       <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-5">
         <div className="flex flex-col gap-1.5">

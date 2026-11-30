@@ -146,3 +146,13 @@
 - `next.config.ts`: `output: "standalone"`, `distDir`는 `NEXT_DIST_DIR`(Playwright는 `.next-e2e`)
 - Playwright: `npm run e2e` — 테스트 전용 DB `wewant_e2e`를 매번 지우고 다시 만든 뒤(이름 확인 후) 포트 3100에서 실행. Prisma는 AI가 `migrate reset`을 실행하면 막으므로 `drop database` + `migrate deploy`로 한다
 - 백업 스크립트 `scripts/backup.sh`·`backup-loop.sh`·`restore.sh`는 LF 줄바꿈 유지(`.gitattributes`)
+
+## 디자인 시스템 (2026-11-30 리뉴얼 — Deep Indigo Minimalism)
+- **색은 `src/app/globals.css` 토큰으로만** 쓴다(화면 코드에 색 코드·`amber-500` 같은 기본 색 이름을 직접 쓰지 않는다). 브랜드 `brand`(#110478)·`brand-navy`·`primary-hover`·`brand-accent`(포커스 링)·`brand-soft`·`selected`, 의미 색 `success`·`warning`·`destructive`·`info`와 각 `-soft` 배경. 예외: 그래프 색은 `src/lib/chart-colors.ts`(사용자 지정)
+- 글꼴: Pretendard 가변 글꼴을 `src/app/fonts/`에 포함(OFL), `next/font/local`로 제공. 외부 글꼴 서버 금지
+- 화면 틀: `src/app/(main)/layout.tsx` = 사이드바(`components/layout/app-sidebar.tsx`, 메뉴는 `nav-items.ts`) + 상단 바(`top-bar.tsx`: 위치 표시·Ctrl+K·알림·사용자 메뉴) + 본문. 새 화면을 만들면 `nav-items.ts`에 메뉴를 추가한다
+- 화면 맨 위는 `PageHeader`(제목 24px), 묶음은 `Panel` 또는 `rounded-lg border border-border bg-card`, 빈 상태는 `EmptyState` (`components/page-header.tsx`, `empty-state.tsx`)
+- 동적 화면(위원회 상세 등)은 `<PageCrumbs items=[...] />`로 위치 표시를 정한다
+- 표의 행 작업이 3개 이상이면 `⋯` 드롭다운 메뉴로 모은다(위원 명부·사용자 관리). 되돌리기 어려운 작업(해촉·비활성화)은 메뉴 맨 아래 빨간 글자
+- 통합 검색 서버 동작은 `src/app/(main)/search-actions.ts`(위원회 이름만). 위원 검색은 위원 조회 화면으로 보낸다
+- 대비: 본문·보조 글자 AA(4.5:1), 입력칸 테두리 3:1 이상으로 맞춰 두었다. 색을 바꾸면 다시 계산한다

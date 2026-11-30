@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { requireAdminPage } from "@/lib/permissions";
@@ -45,13 +46,8 @@ export default async function UsersPage() {
   const authOptions = auths.map((a) => ({ value: a.auth_id, label: a.auth_name }));
 
   return (
-    <section className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-xl font-semibold">사용자 관리</h1>
-        <p className="text-sm text-muted-foreground">
-          계정을 발급하면 임시 비밀번호가 한 번만 표시됩니다. 담당자에게 전달하면 첫 로그인 때 바꾸게 됩니다.
-        </p>
-      </div>
+    <section className="flex flex-col gap-5">
+      <PageHeader title="사용자 관리" description="계정을 발급하면 임시 비밀번호가 한 번만 표시됩니다. 담당자에게 전달하면 첫 로그인 때 바꾸게 됩니다." />
       <UsersTable rows={rows} deptOptions={deptOptions} authOptions={authOptions} />
     </section>
   );

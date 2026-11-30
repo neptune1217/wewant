@@ -52,7 +52,7 @@ export function ChangePasswordForm() {
           required
         />
       </div>
-      <Button type="submit" disabled={pending} className="mt-2">
+      <Button type="submit" size="lg" disabled={pending} className="mt-2 w-full">
         {pending ? "변경 중…" : "비밀번호 변경"}
       </Button>
     </form>

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { DEPT_TYPE_LABEL } from "@/lib/enum-labels";
@@ -50,13 +51,8 @@ export default async function DeptsPage() {
     .map((d) => ({ value: d.dept_id, label: d.dept_name }));
 
   return (
-    <section className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-xl font-semibold">부서 관리</h1>
-        <p className="text-sm text-muted-foreground">
-          국소와 소속 부서입니다. 상위 국소가 없는 부서는 사업소로 묶어 통계에 표시합니다.
-        </p>
-      </div>
+    <section className="flex flex-col gap-5">
+      <PageHeader title="부서 관리" description="국소와 소속 부서입니다. 상위 국소가 없는 부서는 사업소로 묶어 통계에 표시합니다." />
       <DeptsTable rows={rows} guksoOptions={guksoOptions} />
     </section>
   );

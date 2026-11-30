@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -26,13 +27,8 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
   ];
 
   return (
-    <section className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-xl font-semibold">통계</h1>
-        <p className="text-sm text-muted-foreground">
-          승인된 활성 위원회의 재임 중 위원 기준입니다. 분포는 위원(위촉 건) 기준입니다.
-        </p>
-      </div>
+    <section className="flex flex-col gap-5">
+      <PageHeader title="통계" description="승인된 활성 위원회의 재임 중 위원 기준입니다. 분포는 위원(위촉 건) 기준입니다." />
 
       <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-5">
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -67,7 +63,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
         {cards.map(([label, value, hint]) => (
           <div key={label} className="rounded-lg border border-border bg-card p-5">
             <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="text-3xl font-semibold tabular-nums" data-stat-card={label}>
+            <p className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-brand tabular-nums" data-stat-card={label}>
               {value}
             </p>
             <p className="text-xs text-muted-foreground">{hint}</p>

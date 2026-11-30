@@ -1,13 +1,13 @@
 "use client";
 
 /** 엑셀 일괄 등록: ② 파일 올리기 → 미리보기 → ③ 확정 */
+import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { confirmImport, previewImport, type Preview, type PreviewRow } from "./actions";
@@ -60,24 +60,35 @@ export function ImportForm({ commId }: { commId: string }) {
   return (
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
-        <h2 className="font-semibold">② 작성한 파일 올리기</h2>
+        <h2 className="text-section-title">② 작성한 파일 올리기</h2>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="import-file">엑셀 파일 (xlsx, 1MB 이하)</Label>
-            <Input
-              ref={inputRef}
-              id="import-file"
-              name="file"
-              type="file"
-              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              className="w-80 max-w-full"
-              onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null);
-                setPreview(null);
-                setMessage(null);
-                setDone(false);
-              }}
-            />
+            <span className="text-sm font-medium">엑셀 파일 (xlsx, 1MB 이하)</span>
+            <div className="flex items-center gap-2">
+              <input
+                ref={inputRef}
+                id="import-file"
+                name="file"
+                type="file"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                className="sr-only"
+                onChange={(e) => {
+                  setFile(e.target.files?.[0] ?? null);
+                  setPreview(null);
+                  setMessage(null);
+                  setDone(false);
+                }}
+              />
+              <Label
+                htmlFor="import-file"
+                className={buttonVariants({ variant: "outline" }) + " cursor-pointer"}
+              >
+                <Upload aria-hidden /> 파일 선택
+              </Label>
+              <span className="max-w-72 truncate text-[13px] text-muted-foreground" aria-live="polite">
+                {file ? file.name : "선택한 파일 없음"}
+              </span>
+            </div>
           </div>
           <Button onClick={runPreview} disabled={!file || pending}>
             {pending && !preview ? "검사 중…" : "미리보기"}
@@ -95,7 +106,7 @@ export function ImportForm({ commId }: { commId: string }) {
       {preview && (
         <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-semibold">③ 미리보기 확인 후 확정</h2>
+            <h2 className="text-section-title">③ 미리보기 확인 후 확정</h2>
             <div className="flex flex-wrap gap-2 text-sm" data-testid="import-summary">
               <Badge variant="outline">전체 {preview.summary.total}행</Badge>
               <Badge className={STATUS.OK.className}>정상 {preview.summary.ok}</Badge>

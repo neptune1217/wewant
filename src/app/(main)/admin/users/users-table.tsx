@@ -1,6 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { KeyRound, MoreHorizontal, UserCheck, UserX } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DataTable } from "@/components/data-table/data-table";
@@ -109,7 +117,7 @@ export function UsersTable({
       cell: ({ row }) => {
         const r = row.original;
         return (
-          <div className="flex justify-end gap-1">
+          <div className="flex items-center justify-end gap-1">
             {r.locked && (
               <Button size="sm" variant="outline" onClick={() => setUnlocking(r)}>
                 잠금 해제
@@ -118,15 +126,25 @@ export function UsersTable({
             <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>
               수정
             </Button>
-            {!r.isMe && r.active && (
-              <Button size="sm" variant="ghost" onClick={() => setResetting(r)}>
-                비밀번호 초기화
-              </Button>
-            )}
             {!r.isMe && (
-              <Button size="sm" variant="ghost" onClick={() => setToggling(r)}>
-                {r.active ? "비활성화" : "활성화"}
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="icon-sm" variant="ghost" aria-label={`${r.name} 작업 메뉴`}>
+                    <MoreHorizontal aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  {r.active && (
+                    <DropdownMenuItem onSelect={() => setResetting(r)}>
+                      <KeyRound aria-hidden /> 비밀번호 초기화
+                    </DropdownMenuItem>
+                  )}
+                  {r.active && <DropdownMenuSeparator />}
+                  <DropdownMenuItem variant={r.active ? "destructive" : "default"} onSelect={() => setToggling(r)}>
+                    {r.active ? <UserX aria-hidden /> : <UserCheck aria-hidden />} {r.active ? "비활성화" : "활성화"}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
           </div>
         );

@@ -1,3 +1,5 @@
+import { History, KeyRound } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
@@ -14,17 +16,22 @@ export default async function MePage() {
 
   return (
     <>
-      <section className="flex max-w-3xl flex-col gap-5">
-        <h1 className="text-xl font-semibold">사용자정보</h1>
+      <section className="flex max-w-4xl flex-col gap-5">
+        <PageHeader
+          title="내 정보"
+          description="계정 정보 수정(이름·부서·내선·권한)은 총괄담당자가 합니다."
+          actions={
+            <>
+              <Link href={`/users/${user.userId}`} className={buttonVariants({ variant: "ghost" })}>
+                <History aria-hidden /> 내 활동 이력
+              </Link>
+              <Link href="/change-password" className={buttonVariants({ variant: "outline" })}>
+                <KeyRound aria-hidden /> 비밀번호 변경
+              </Link>
+            </>
+          }
+        />
         {profile && <ProfileList profile={profile} />}
-        <div className="flex flex-wrap gap-2">
-          <Link href="/change-password" className={buttonVariants({ variant: "outline" })}>
-            비밀번호 변경
-          </Link>
-          <Link href={`/users/${user.userId}`} className={buttonVariants({ variant: "ghost" })}>
-            내 활동 이력 보기
-          </Link>
-        </div>
         <ManagedCommList comms={comms} />
       </section>
     </>

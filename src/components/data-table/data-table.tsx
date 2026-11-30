@@ -54,6 +54,7 @@ export function DataTable<TData extends RowData>({
   emptyMessage = "표시할 항목이 없습니다.",
   hiddenColumns = [],
   searchable = true,
+  showCount = true,
 }: {
   columns: DataColumn<TData>[];
   data: TData[];
@@ -66,6 +67,8 @@ export function DataTable<TData extends RowData>({
   hiddenColumns?: string[];
   /** 표 안의 검색칸 (서버에서 거른 결과를 그대로 보여 줄 때는 false) */
   searchable?: boolean;
+  /** 표 위 건수 표시 (화면이 따로 건수를 보여 주면 false) */
+  showCount?: boolean;
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -146,9 +149,11 @@ export function DataTable<TData extends RowData>({
             </SelectContent>
           </Select>
         ))}
-        <span className="text-[13px] text-muted-foreground tabular-nums" aria-live="polite">
-          {total}건
-        </span>
+        {showCount && (
+          <span className="text-[13px] text-muted-foreground tabular-nums" aria-live="polite">
+            {total}건
+          </span>
+        )}
         {toolbar && <div className="ml-auto flex gap-2">{toolbar}</div>}
       </div>
 
