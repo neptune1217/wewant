@@ -50,6 +50,7 @@
 - [x] 9단계 홈 대시보드와 만료 알림
 - [x] 10단계 통계
 - [x] 11단계 사용자정보 탭
+- [x] 12단계 기존 엑셀 일괄 가져오기
 
 ## 구현 메모 (1단계에서 확정)
 - Prisma 생성 코드는 `src/generated/prisma`(커밋 안 함). 가져오기: `@/generated/prisma/client`, 선택값은 `@/generated/prisma/enums`
@@ -127,3 +128,9 @@
 ## 구현 메모 (11단계에서 확정)
 - 사용자 상세 `/users/[userId]`는 `requireUser()` 후 `if (!canViewUser(user, userId)) redirect("/forbidden")`(구조 검사 테스트가 확인). 데이터는 `src/lib/user-info.ts`
 - `/me`와 상세가 화면 조각 `src/app/(main)/users/user-info-sections.tsx`를 함께 쓴다. 사용자 관리 표의 이름은 상세로 링크
+
+## 구현 메모 (12단계에서 확정)
+- 화면 `/committees/[commId]/import`(담당자·총괄, 활성 위원회). 양식 `.../import/template`(Route Handler), 서버 동작 `.../import/actions.ts`(previewImport, confirmImport)
+- 검사 규칙 `src/lib/rules/import-rules.ts`(parseImportRow, validateImport, cellDate — 테스트 있음). 엑셀 읽기·DB 상황·반영은 `src/lib/import-roster.ts`
+- 서버 동작의 대상별 권한 판정(`assertPermission`)은 도우미 함수가 아니라 **각 서버 동작 본문**에 있어야 한다(구조 검사 테스트가 확인 — 12단계에서 걸려서 고침)
+- 확정은 파일을 다시 검사하고 `expected_count`(미리보기의 정상+경고 행 수)와 다르면 거부

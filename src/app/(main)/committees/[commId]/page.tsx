@@ -132,7 +132,14 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
       </dl>
 
       <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">위원 명부</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">위원 명부</h2>
+          {canEdit && comm.comm_activ && (
+            <Link href={`/committees/${comm.comm_id}/import`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              엑셀로 일괄 등록
+            </Link>
+          )}
+        </div>
         {!comm.comm_activ && (
           <p className="text-sm text-muted-foreground">비활성 위원회입니다. 명부 조회는 되지만 신규 위촉은 할 수 없습니다.</p>
         )}
