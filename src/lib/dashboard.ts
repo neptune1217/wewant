@@ -1,14 +1,14 @@
 /**
  * 홈 대시보드 데이터 (서버 전용). 계산 규칙은 `rules/dashboard-rules.ts`.
  *
- * 보는 범위: 부서 계정은 본인 담당 위원회, 총괄은 전체 위원회 (둘 다 활성 위원회만).
- * - 위원회별 요약: 승인 대기 위원회도 목록에는 보이지만, 합계는 집계 대상(활성+승인)만 센다
- * - 임기만료 알림: 범위 안 위원회의 재임 중 위촉직 (승인 대기 위원회 포함 — 할 일이므로)
+ * 활성 위원회만 본다.
+ * - 위원회 구성 요약: **본인이 담당자(mng_user_id)인 위원회만** — 총괄도 같다. 합계는 두지 않는다
+ *   (승인 대기인 내 위원회도 "승인 대기" 표시와 함께 보인다)
+ * - 임기만료 알림: 부서 계정은 본인 담당 위원회, 총괄은 전체 위원회의 재임 중 위촉직 (승인 대기 위원회 포함 — 할 일이므로)
  */
 import "server-only";
 import { prisma } from "@/lib/db";
 import { isAdmin, todayKST, type CurrentUser } from "@/lib/permissions";
-import { isCountedComm } from "@/lib/rules/comm-rules";
 import { expiryAlerts, memberRatios, type ExpiryLevel, type Ratios } from "@/lib/rules/dashboard-rules";
 import { formatDate } from "@/lib/rules/term";
 
@@ -32,10 +32,8 @@ export type ExpiryAlertRow = {
 };
 
 export type Dashboard = {
-  scopeLabel: string;
+  /** 본인 담당 위원회별 구성 요약 */
   comms: CommSummary[];
-  /** 집계 대상 위원회만 합친 값 */
-  total: { commCount: number; memberCap: number; ratios: Ratios };
   alerts: ExpiryAlertRow[];
 };
 
@@ -46,7 +44,7 @@ export async function loadDashboard(user: CurrentUser): Promise<Dashboard> {
     select: {
       comm_id: true,
       comm_name: true,
-      comm_activ: true,
+      mng_user_id: true,
       comm_approved: true,
       member_cap: true,
       appoints: {
@@ -64,7 +62,9 @@ export async function loadDashboard(user: CurrentUser): Promise<Dashboard> {
     orderBy: { comm_name: "asc" },
   });
 
-  const summaries: CommSummary[] = comms.map((c) => ({
+  const summaries: CommSummary[] = comms
+    .filter((c) => c.mng_user_id === user.userId)
+    .map((c) => ({
     commId: c.comm_id,
     commName: c.comm_name,
     approved: c.comm_approved,
@@ -73,17 +73,6 @@ export async function loadDashboard(user: CurrentUser): Promise<Dashboard> {
       c.appoints.map((a) => ({ gender: a.pos.person.person_gender, isPublic: a.pos.person.is_public })),
     ),
   }));
-
-  const counted = comms.filter((c) => isCountedComm({ active: c.comm_activ, approved: c.comm_approved }));
-  const total = {
-    commCount: counted.length,
-    memberCap: counted.reduce((s, c) => s + c.member_cap, 0),
-    ratios: memberRatios(
-      counted.flatMap((c) =>
-        c.appoints.map((a) => ({ gender: a.pos.person.person_gender, isPublic: a.pos.person.is_public })),
-      ),
-    ),
-  };
 
   const alerts = expiryAlerts(
     comms.flatMap((c) =>
@@ -110,10 +99,5 @@ export async function loadDashboard(user: CurrentUser): Promise<Dashboard> {
     level: a.level,
   }));
 
-  return {
-    scopeLabel: isAdmin(user) ? "전체 위원회" : "내 담당 위원회",
-    comms: summaries,
-    total,
-    alerts,
-  };
+  return { comms: summaries, alerts };
 }

@@ -121,6 +121,7 @@
 - 홈 = 임기만료 알림(`expiry-alerts.tsx`) + 열람 요청 처리함(`access-inbox.tsx`) + 위원회 구성 요약(`home-summary.tsx`). 데이터는 `src/lib/dashboard.ts`의 `loadDashboard(user)`
 - 알림 규칙 `expiryAlerts`(0~60일 + 만료일 지남, 7·30일 강조), 비율 `memberRatios`는 `src/lib/rules/dashboard-rules.ts`(테스트 있음)
 - 홈 막대 그림은 CSS로 그린다. Recharts는 10단계 통계에서 설치
+- (2026-11-30 변경) 홈 구성 요약은 **본인 담당 위원회만, 합계 없음**(총괄도 같음). 임기만료 알림은 그대로(총괄은 전체). 그래프 색은 `src/lib/chart-colors.ts`(남 파랑·여 빨강·공무원 초록·민간 주황)를 홈·통계가 함께 쓴다
 
 ## 구현 메모 (10단계에서 확정)
 - 통계 화면 `/stats?dept=부서코드`(없으면 전체). 집계 규칙 `src/lib/rules/stats-rules.ts`(만 나이·연령대·범위·집계, 테스트 있음), 조회 `src/lib/stats.ts`
