@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { UserInfoNav } from "@/components/layout/user-info-nav";
 import { buttonVariants } from "@/components/ui/button";
 import { canViewUser, isAdmin, requireUser } from "@/lib/permissions";
 import { loadManagedComms, loadRecentActivity, loadUserProfile } from "@/lib/user-info";
@@ -25,7 +24,6 @@ export default async function UserDetailPage({ params }: PageProps<"/users/[user
 
   return (
     <>
-      <UserInfoNav isAdmin={isAdmin(user)} />
       <section className="flex max-w-3xl flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-semibold">

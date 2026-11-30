@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { UserInfoNav } from "@/components/layout/user-info-nav";
 import { buttonVariants } from "@/components/ui/button";
-import { isAdmin, requireUser } from "@/lib/permissions";
+import { requireUser } from "@/lib/permissions";
 import { loadManagedComms, loadUserProfile } from "@/lib/user-info";
 import { ManagedCommList, ProfileList } from "../users/user-info-sections";
 
@@ -15,7 +14,6 @@ export default async function MePage() {
 
   return (
     <>
-      <UserInfoNav isAdmin={isAdmin(user)} />
       <section className="flex max-w-3xl flex-col gap-5">
         <h1 className="text-xl font-semibold">사용자정보</h1>
         {profile && <ProfileList profile={profile} />}
