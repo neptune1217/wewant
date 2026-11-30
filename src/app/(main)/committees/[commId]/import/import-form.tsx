@@ -13,8 +13,8 @@ import { cn } from "@/lib/utils";
 import { confirmImport, previewImport, type Preview, type PreviewRow } from "./actions";
 
 const STATUS: Record<PreviewRow["status"], { label: string; className: string }> = {
-  OK: { label: "정상", className: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200" },
-  WARN: { label: "경고", className: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200" },
+  OK: { label: "정상", className: "bg-success-soft text-success" },
+  WARN: { label: "경고", className: "bg-warning-soft text-warning" },
   ERROR: { label: "오류", className: "bg-destructive/15 text-destructive" },
 };
 
@@ -59,7 +59,7 @@ export function ImportForm({ commId }: { commId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-col gap-3 rounded-lg border p-4">
+      <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
         <h2 className="font-semibold">② 작성한 파일 올리기</h2>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1.5">
@@ -93,7 +93,7 @@ export function ImportForm({ commId }: { commId: string }) {
       )}
 
       {preview && (
-        <section className="flex flex-col gap-3 rounded-lg border p-4">
+        <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold">③ 미리보기 확인 후 확정</h2>
             <div className="flex flex-wrap gap-2 text-sm" data-testid="import-summary">
@@ -103,7 +103,7 @@ export function ImportForm({ commId }: { commId: string }) {
               <Badge className={STATUS.ERROR.className}>오류 {preview.summary.error}</Badge>
             </div>
           </div>
-          <div className="overflow-x-auto rounded-md border">
+          <div className="overflow-x-auto rounded-lg border border-border bg-card">
             <table className="w-full text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
@@ -131,7 +131,7 @@ export function ImportForm({ commId }: { commId: string }) {
                           </li>
                         ))}
                         {r.warnings.map((m) => (
-                          <li key={m} className="text-amber-700 dark:text-amber-300">
+                          <li key={m} className="text-warning">
                             {m}
                           </li>
                         ))}
@@ -148,7 +148,7 @@ export function ImportForm({ commId }: { commId: string }) {
             </table>
           </div>
           {done ? (
-            <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+            <p className="text-sm font-medium text-success">
               반영했습니다. 위원 명부에서 확인하세요.
             </p>
           ) : (

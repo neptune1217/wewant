@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 const LEVEL_STYLE: Record<ExpiryLevel, string> = {
   OVERDUE: "bg-destructive text-white",
   D7: "bg-destructive/15 text-destructive",
-  D30: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
+  D30: "bg-warning-soft text-warning",
   D60: "bg-muted text-muted-foreground",
 };
 
@@ -19,9 +19,9 @@ export function ExpiryAlerts({ alerts }: { alerts: ExpiryAlertRow[] }) {
   const urgent = upcoming.filter((a) => a.level === "D7").length;
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border p-4">
+    <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-semibold">
+        <h2 className="text-section-title">
           임기만료 예정 {upcoming.length > 0 && `(${upcoming.length}명)`}
         </h2>
         <span className="text-xs text-muted-foreground">
@@ -30,7 +30,7 @@ export function ExpiryAlerts({ alerts }: { alerts: ExpiryAlertRow[] }) {
       </div>
 
       {overdue.length > 0 && (
-        <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3">
+        <div className="rounded-md border border-destructive/25 bg-danger-soft p-3">
           <p className="mb-2 text-sm font-medium text-destructive">
             만료일 지남 — 해촉 또는 연임 처리 필요 ({overdue.length}명)
           </p>

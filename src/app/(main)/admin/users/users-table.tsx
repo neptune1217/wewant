@@ -274,7 +274,7 @@ function TempPasswordDialog({ result, onClose }: { result: TempPasswordResult | 
           </DialogDescription>
         </DialogHeader>
         {result && (
-          <dl className="grid grid-cols-[6rem_1fr] gap-y-2 rounded-md border p-4 text-sm">
+          <dl className="grid grid-cols-[6rem_1fr] gap-y-2 rounded-lg border border-border bg-card p-5 text-sm">
             <dt className="text-muted-foreground">이름</dt>
             <dd>{result.userName}</dd>
             <dt className="text-muted-foreground">아이디</dt>

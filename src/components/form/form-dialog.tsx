@@ -157,7 +157,7 @@ export function WarningBox({ message, warnings }: { message: string; warnings: s
   return (
     <div
       role="alert"
-      className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+      className="rounded-md border border-warning/25 bg-warning-soft text-warning px-3 py-2 text-sm"
     >
       <p className="font-medium">{message}</p>
       <ul className="mt-1 list-disc pl-5">

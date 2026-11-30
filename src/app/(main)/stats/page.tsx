@@ -34,14 +34,14 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
         </p>
       </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-md border p-4">
+      <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-5">
         <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor="stats-dept">범위</Label>
           <select
             id="stats-dept"
             name="dept"
             defaultValue={deptId ?? ""}
-            className="h-9 w-72 max-w-full rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
+            className="h-9 w-72 max-w-full rounded-md border border-input bg-card px-2.5 text-sm shadow-xs outline-none transition-[border-color,box-shadow] hover:border-brand-accent/60 focus-visible:border-brand-accent focus-visible:ring-3 focus-visible:ring-brand-accent/20"
           >
             <option value="">춘천시 전체</option>
             {(["국소", "부서"] as const).map((g) => (
@@ -65,7 +65,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
       </h2>
       <div className="grid gap-3 sm:grid-cols-3">
         {cards.map(([label, value, hint]) => (
-          <div key={label} className="rounded-lg border p-4">
+          <div key={label} className="rounded-lg border border-border bg-card p-5">
             <p className="text-sm text-muted-foreground">{label}</p>
             <p className="text-3xl font-semibold tabular-nums" data-stat-card={label}>
               {value}

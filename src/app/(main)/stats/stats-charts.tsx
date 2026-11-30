@@ -39,7 +39,7 @@ function NumbersTable({ title, data, total, colors }: { title: string; data: Buc
 
 function PairChart({ title, data, total, colors }: { title: string; data: Bucket[]; total: number; colors: string[] }) {
   return (
-    <figure className="flex flex-col gap-2 rounded-lg border p-4">
+    <figure className="flex flex-col gap-2 rounded-lg border border-border bg-card p-5">
       <figcaption className="font-medium">{title}</figcaption>
       <div className="h-44" aria-hidden>
         {total === 0 ? (
@@ -69,7 +69,7 @@ export function StatsCharts({ stats }: { stats: StatsResult }) {
       <PairChart title="성별" data={stats.gender} total={total} colors={GENDER_COLORS} />
       <PairChart title="구분(공무원·민간)" data={stats.publicType} total={total} colors={PUBLIC_COLORS} />
       <PairChart title="위촉유형" data={stats.appointType} total={total} colors={TYPE_COLORS} />
-      <figure className="flex flex-col gap-2 rounded-lg border p-4 md:col-span-3">
+      <figure className="flex flex-col gap-2 rounded-lg border border-border bg-card p-5 md:col-span-3">
         <figcaption className="font-medium">연령대 (오늘 기준 만 나이)</figcaption>
         <div className="h-56" aria-hidden>
           <ResponsiveContainer width="100%" height="100%">

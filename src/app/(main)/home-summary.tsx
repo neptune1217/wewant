@@ -65,7 +65,7 @@ function CapacityBar({ current, cap }: { current: number; cap: number }) {
 function CommCard({ c }: { c: CommSummary }) {
   const r = c.ratios;
   return (
-    <li className="flex flex-col gap-2 rounded-md border p-3">
+    <li className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
       <div className="flex items-center gap-2">
         <Link href={`/committees/${c.commId}`} className="font-medium underline-offset-4 hover:underline">
           {c.commName}
@@ -91,15 +91,15 @@ function CommCard({ c }: { c: CommSummary }) {
 
 export function HomeSummary({ data }: { data: Dashboard }) {
   return (
-    <section className="flex flex-col gap-3 rounded-lg border p-4">
+    <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-semibold">내 담당 위원회 요약</h2>
+        <h2 className="text-section-title">내 담당 위원회 요약</h2>
         <span className="text-xs text-muted-foreground">재임 중 위원 기준</span>
       </div>
       {data.comms.length === 0 ? (
         <p className="text-sm text-muted-foreground">담당 중인 활성 위원회가 없습니다.</p>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
           {data.comms.map((c) => (
             <CommCard key={c.commId} c={c} />
           ))}

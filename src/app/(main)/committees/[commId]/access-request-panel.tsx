@@ -34,7 +34,7 @@ export function AccessRequestPanel({
   const requestable = canRequest && kind !== "PENDING" && kind !== "APPROVED";
 
   return (
-    <div className="flex w-full max-w-xl flex-col gap-3 rounded-lg border p-4">
+    <div className="flex w-full max-w-xl flex-col gap-3 rounded-lg border border-border bg-card p-5">
       <div className="flex items-center gap-2">
         <span className="font-medium">열람 요청</span>
         <AccessStatusBadge kind={kind} viewUntil={viewUntil} />
@@ -65,7 +65,7 @@ export function AccessRequestPanel({
               required
               maxLength={200}
               rows={3}
-              className="rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] hover:border-brand-accent/60 focus-visible:border-brand-accent focus-visible:ring-3 focus-visible:ring-brand-accent/20"
               placeholder="예: 위원 중복 위촉 여부 확인"
             />
             <FieldError name="req_reason" />

@@ -41,7 +41,7 @@ function CommandDialog({
         className={cn("top-[18%] translate-y-0 overflow-hidden p-0 sm:max-w-xl", className)}
         showCloseButton={false}
       >
-        {children}
+        <Command className="rounded-xl">{children}</Command>
       </DialogContent>
     </Dialog>
   )

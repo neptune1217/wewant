@@ -1,6 +1,14 @@
 "use client";
 
 /** 위원 명부 — 재임/해촉, 소속직위, 위원회 내 직위, 위촉유형·구분, 위촉일, 만료 예정일, D-day, 연임횟수 */
+import { ArrowRightLeft, Briefcase, MoreHorizontal, RefreshCw, UserMinus, UserPen } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useState } from "react";
 import { DupWarningIcon, type DupWarningInfo } from "@/components/dup-warning-icon";
 import { DataTable } from "@/components/data-table/data-table";
@@ -63,16 +71,16 @@ export type RosterRow = {
 function DdayBadge({ dday }: { dday: number | null }) {
   if (dday === null) return <span className="text-muted-foreground">-</span>;
   const label = dday > 0 ? `D-${dday}` : dday === 0 ? "D-day" : `만료 +${-dday}일`;
-  return (
-    <span
-      className={cn(
-        "font-mono text-xs",
-        dday <= 7 ? "font-semibold text-destructive" : dday <= 30 ? "text-destructive" : dday <= 60 ? "text-amber-600" : "",
-      )}
-    >
-      {label}
-    </span>
-  );
+  // 임기만료 강조: 7일 이내·지남 빨강, 30일 이내 주황, 60일 이내 인디고, 그 밖은 흐린 글자 (홈 알림과 같은 기준)
+  const tone =
+    dday <= 7
+      ? "bg-danger-soft text-destructive font-semibold"
+      : dday <= 30
+        ? "bg-warning-soft text-warning font-medium"
+        : dday <= 60
+          ? "bg-info-soft text-brand-accent"
+          : "text-muted-foreground";
+  return <span className={cn("inline-flex rounded-[5px] px-1.5 py-0.5 text-xs tabular-nums", tone)}>{label}</span>;
 }
 
 type Dialog =
@@ -165,30 +173,44 @@ export function Roster({
             cell: ({ row }) => {
               const r = row.original;
               return (
-                <div className="flex flex-wrap justify-end gap-1">
-                  {r.active && (
-                    <>
-                      {r.type === "APPOINTED" && r.expireDue && (
-                        <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "reappoint", row: r })}>
-                          연임
-                        </Button>
+                <div className="flex justify-end">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="icon-sm" variant="ghost" aria-label={`${r.name} 작업 메뉴`}>
+                        <MoreHorizontal aria-hidden />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-44">
+                      {r.active && (
+                        <>
+                          {r.type === "APPOINTED" && r.expireDue && (
+                            <DropdownMenuItem onSelect={() => setDialog({ kind: "reappoint", row: r })}>
+                              <RefreshCw aria-hidden /> 연임
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem onSelect={() => setDialog({ kind: "appos", row: r })}>
+                            <ArrowRightLeft aria-hidden /> 직위 변경
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => setDialog({ kind: "pos", row: r })}>
+                            <Briefcase aria-hidden /> 소속직위 변경
+                          </DropdownMenuItem>
+                        </>
                       )}
-                      <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "appos", row: r })}>
-                        직위 변경
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "pos", row: r })}>
-                        소속직위 변경
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "dismiss", row: r })}>
-                        해촉
-                      </Button>
-                    </>
-                  )}
-                  {r.personEdit && (
-                    <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "person", row: r })}>
-                      인물 수정
-                    </Button>
-                  )}
+                      {r.personEdit && (
+                        <DropdownMenuItem onSelect={() => setDialog({ kind: "person", row: r })}>
+                          <UserPen aria-hidden /> 인물 수정
+                        </DropdownMenuItem>
+                      )}
+                      {r.active && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: "dismiss", row: r })}>
+                            <UserMinus aria-hidden /> 해촉
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               );
             },

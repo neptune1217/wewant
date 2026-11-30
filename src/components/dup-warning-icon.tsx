@@ -23,7 +23,7 @@ export function DupWarningIcon({ info }: { info?: DupWarningInfo | null }) {
           <button
             type="button"
             aria-label={`${info.label}: ${info.commNames.join(", ")}`}
-            className="inline-flex align-middle text-amber-600 hover:text-amber-700 focus-visible:outline-2 focus-visible:outline-ring dark:text-amber-400"
+            className="inline-flex align-middle text-warning hover:text-warning/80 focus-visible:outline-2 focus-visible:outline-ring"
             onClick={(e) => e.stopPropagation()}
           >
             <TriangleAlert className="size-4" aria-hidden />

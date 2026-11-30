@@ -151,7 +151,7 @@ function SearchStep({ onPick, onNew }: { onPick: (p: PersonHit) => void; onNew: 
         </Button>
       </div>
       {hits && (
-        <div className="max-h-72 overflow-y-auto rounded-md border">
+        <div className="max-h-72 overflow-y-auto rounded-lg border border-border bg-card">
           {hits.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">검색 결과가 없습니다. 새 인물로 등록하세요.</p>
           ) : (
@@ -228,7 +228,7 @@ function RegisterStep({
     >
       <ResultMessage result={result} />
       {same && (
-        <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+        <div className="rounded-md border border-warning/25 bg-warning-soft text-warning p-3 text-sm">
           <p className="font-medium">같은 성명·생년월일의 인물이 이미 있습니다. 기존 인물을 사용하시겠습니까?</p>
           <ul className="mt-2 flex flex-col gap-2">
             {same.map((s) => (

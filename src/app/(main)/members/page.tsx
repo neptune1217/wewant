@@ -44,7 +44,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
         </Link>
       </div>
 
-      <form method="get" className="grid grid-cols-2 gap-3 rounded-md border p-4 sm:grid-cols-3 lg:grid-cols-5">
+      <form method="get" className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-card p-5 sm:grid-cols-3 lg:grid-cols-5">
         <Field label="성명" htmlFor="f-name">
           <Input id="f-name" name="name" defaultValue={filter.name ?? ""} maxLength={30} />
         </Field>
@@ -137,7 +137,7 @@ function NativeSelect({
       id={id}
       name={name}
       defaultValue={value ?? ""}
-      className="h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
+      className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-2.5 text-sm shadow-xs outline-none transition-[border-color,box-shadow] hover:border-brand-accent/60 focus-visible:border-brand-accent focus-visible:ring-3 focus-visible:ring-brand-accent/20"
     >
       {allLabel !== null && <option value="">{allLabel}</option>}
       {options.map(([v, l]) => (

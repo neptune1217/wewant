@@ -1,3 +1,6 @@
+import { FileSpreadsheet } from "lucide-react";
+import { PageHeader, Panel } from "@/components/page-header";
+import { PageCrumbs } from "@/components/layout/shell-context";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -31,21 +34,18 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
   const { user, comm, canView, canEdit, myAccess } = access;
   const myViewUntil = myAccess.viewUntil ? formatDate(myAccess.viewUntil) : null;
 
-  const back = (
-    <Link href="/committees" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-      ← 위원회 목록
-    </Link>
-  );
+  // 위치 표시: 위원회 › 위원회명
+  const crumbs = <PageCrumbs items={[{ label: "위원회", href: "/committees" }, { label: comm.comm_name }]} />;
 
   // 열람 권한이 없으면 위원회 이름과 안내만 보여 준다 (상세 값은 화면으로 보내지 않는다)
   if (!canView) {
     return (
-      <section className="flex flex-col items-start gap-3">
-        {back}
-        <h1 className="text-xl font-semibold">{comm.comm_name}</h1>
-        <p className="text-muted-foreground">
-          이 위원회의 상세 정보와 위원 명부는 담당자({comm.mng_user.user_name})와 총괄담당자만 볼 수 있습니다.
-        </p>
+      <section className="flex flex-col items-start gap-5">
+        {crumbs}
+        <PageHeader
+          title={comm.comm_name}
+          description={`이 위원회의 상세 정보와 위원 명부는 담당자(${comm.mng_user.user_name})와 총괄담당자만 볼 수 있습니다.`}
+        />
         <AccessRequestPanel
           commId={comm.comm_id}
           commName={comm.comm_name}
@@ -83,14 +83,14 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
   const formOptions = canEdit ? await loadCommFormOptions(user) : null;
 
   return (
-    <section className="flex flex-col gap-4">
-      <div>{back}</div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <h1 className="text-xl font-semibold">{comm.comm_name}</h1>
-          <CommStatusBadge status={status} />
-        </div>
-        {formOptions && (
+    <section className="flex flex-col gap-5">
+      {crumbs}
+      <PageHeader
+        title={comm.comm_name}
+        badge={<CommStatusBadge status={status} />}
+        description={`${dept} · 담당 ${comm.mng_user.user_name}`}
+        actions={
+          formOptions && (
           <CommDetailActions
             isAdmin={isAdmin(user)}
             status={status}
@@ -112,31 +112,34 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
             name={comm.comm_name}
             memberCount={comm._count.appoints}
           />
-        )}
-      </div>
+          )
+        }
+      />
 
       {!canEdit && (
-        <p className="rounded-md border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-100">
+        <p className="rounded-md border border-brand-soft bg-info-soft text-brand px-3 py-2 text-sm">
           읽기 전용 열람 중입니다{myViewUntil ? ` — ${myViewUntil}까지` : ""}. 수정·위촉은 담당자({comm.mng_user.user_name})와
           총괄담당자만 할 수 있습니다.
         </p>
       )}
 
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border p-4 text-sm sm:grid-cols-[9rem_1fr]">
-        {info.map(([k, v]) => (
-          <div key={k} className="contents">
-            <dt className="text-muted-foreground">{k}</dt>
-            <dd className="mb-2 sm:mb-0">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <Panel title="기본 정보" bodyClassName="p-0">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
+          {info.map(([k, v]) => (
+            <div key={k} className="flex flex-col gap-0.5 border-b border-border/70 px-5 py-3 sm:[&:nth-last-child(-n+2)]:border-b-0 xl:[&:nth-last-child(-n+3)]:border-b-0">
+              <dt className="text-xs text-muted-foreground">{k}</dt>
+              <dd className="text-sm text-foreground tabular-nums">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </Panel>
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">위원 명부</h2>
+          <h2 className="text-section-title text-lg">위원 명부</h2>
           {canEdit && comm.comm_activ && (
             <Link href={`/committees/${comm.comm_id}/import`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-              엑셀로 일괄 등록
+              <FileSpreadsheet aria-hidden /> 엑셀로 일괄 등록
             </Link>
           )}
         </div>

@@ -1,3 +1,5 @@
+import { UserSearch, Users } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
@@ -95,27 +97,27 @@ export default async function CommitteesPage() {
   const pendingCount = rows.filter((r) => r.status === "PENDING").length;
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">위원회·위원</h1>
-          <p className="text-sm text-muted-foreground">
-            {isAdmin(user)
-              ? "모든 위원회를 관리할 수 있습니다."
-              : "본인이 담당자인 위원회만 수정할 수 있습니다. 다른 위원회는 기본 정보만 보입니다."}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/members" className={buttonVariants({ variant: "outline" })}>
-            위원 조회
-          </Link>
-          <Link href="/committees/duplicates" className={buttonVariants({ variant: "outline" })}>
-            중복위촉 조회
-          </Link>
-        </div>
-      </div>
+    <section className="flex flex-col gap-5">
+      <PageHeader
+        title="위원회·위원"
+        description={
+          isAdmin(user)
+            ? "모든 위원회를 관리할 수 있습니다."
+            : "본인이 담당자인 위원회만 수정할 수 있습니다. 다른 위원회는 기본 정보만 보입니다."
+        }
+        actions={
+          <>
+            <Link href="/members" className={buttonVariants({ variant: "outline" })}>
+              <Users aria-hidden /> 위원 조회
+            </Link>
+            <Link href="/committees/duplicates" className={buttonVariants({ variant: "outline" })}>
+              <UserSearch aria-hidden /> 중복위촉 조회
+            </Link>
+          </>
+        }
+      />
       {isAdmin(user) && pendingCount > 0 && (
-        <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+        <p className="rounded-md border border-warning/25 bg-warning-soft text-warning px-3 py-2 text-sm">
           승인 대기 중인 위원회가 {pendingCount}건 있습니다. 상태 필터에서 &quot;승인 대기&quot;를 고르면 모아 볼 수 있습니다.
         </p>
       )}

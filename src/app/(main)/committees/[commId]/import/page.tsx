@@ -31,10 +31,10 @@ export default async function ImportPage({ params }: PageProps<"/committees/[com
       </div>
 
       {!comm.comm_activ ? (
-        <p className="rounded-md border p-4 text-sm text-muted-foreground">비활성 위원회에는 가져올 수 없습니다.</p>
+        <p className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">비활성 위원회에는 가져올 수 없습니다.</p>
       ) : (
         <>
-          <section className="flex flex-col gap-2 rounded-lg border p-4">
+          <section className="flex flex-col gap-2 rounded-lg border border-border bg-card p-5">
             <h2 className="font-semibold">① 표준 양식 내려받기</h2>
             <p className="text-sm text-muted-foreground">
               첫 시트에 한 줄에 한 명씩 적습니다(최대 {MAX_IMPORT_ROWS}행). 둘째 시트에 칸별 작성 방법과 고를 수 있는 값이

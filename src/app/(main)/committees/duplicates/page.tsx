@@ -74,7 +74,7 @@ export default async function DuplicatesPage({ searchParams }: PageProps<"/commi
         </Link>
       </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-md border p-4">
+      <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-5">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="dup-name">성명</Label>
           <Input id="dup-name" name="name" defaultValue={name} required maxLength={30} className="w-44" />
@@ -98,7 +98,7 @@ export default async function DuplicatesPage({ searchParams }: PageProps<"/commi
             {sameNames.size > 0 && "같은 성명의 인물이 있습니다 — 생년월일·성별로 구분하세요."}
           </p>
           {people.map(({ person, rows, dup }) => (
-            <article key={person.person_id} className="rounded-md border">
+            <article key={person.person_id} className="overflow-hidden rounded-lg border border-border bg-card">
               <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{person.person_name}</span>

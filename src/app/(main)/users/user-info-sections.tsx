@@ -14,7 +14,7 @@ export function ProfileList({ profile }: { profile: UserProfile }) {
     ["마지막 로그인", profile.lastLoginAt ?? "-"],
   ];
   return (
-    <dl className="grid grid-cols-[8rem_1fr] gap-y-2 rounded-lg border p-4 text-sm">
+    <dl className="grid grid-cols-[8rem_1fr] gap-y-2 rounded-lg border border-border bg-card p-5 text-sm">
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-muted-foreground">{k}</dt>
@@ -28,11 +28,11 @@ export function ProfileList({ profile }: { profile: UserProfile }) {
 export function ManagedCommList({ comms }: { comms: ManagedComm[] }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-semibold">담당 위원회 {comms.length > 0 && `(${comms.length}개)`}</h2>
+      <h2 className="text-section-title">담당 위원회 {comms.length > 0 && `(${comms.length}개)`}</h2>
       {comms.length === 0 ? (
         <p className="text-sm text-muted-foreground">담당 중인 위원회가 없습니다.</p>
       ) : (
-        <ul className="divide-y rounded-lg border text-sm">
+        <ul className="divide-y divide-border rounded-lg border border-border bg-card text-sm">
           {comms.map((c) => (
             <li key={c.commId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
               <Link href={`/committees/${c.commId}`} className="underline-offset-4 hover:underline">
@@ -53,12 +53,12 @@ export function ManagedCommList({ comms }: { comms: ManagedComm[] }) {
 export function ActivityTable({ rows }: { rows: ActivityRow[] }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-semibold">최근 활동 이력</h2>
+      <h2 className="text-section-title">최근 활동 이력</h2>
       <p className="text-xs text-muted-foreground">최근 20건. 무엇을 했는지만 보이고, 바뀐 값은 보이지 않습니다.</p>
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">기록이 없습니다.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
