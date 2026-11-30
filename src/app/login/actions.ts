@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { auth, INACTIVE_ACCOUNT_MESSAGE } from "@/lib/auth";
+import { LOCKED_ACCOUNT_MESSAGE } from "@/lib/rules/login-rules";
 
 export type LoginState = { error: string | null; loginId: string };
 
@@ -17,7 +18,7 @@ const WRONG_CREDENTIALS = "아이디 또는 비밀번호가 올바르지 않습�
 
 /**
  * 로그인 처리. 로그인 전이므로 권한 확인 대상이 아니다 (permissions.ts 규칙의 유일한 예외).
- * 비활성 계정 차단과 로그인 기록은 src/lib/auth.ts의 세션 생성 훅이 맡는다.
+ * 비활성 계정 차단·계정 잠금·로그인 기록은 src/lib/auth.ts의 훅이 맡는다.
  */
 export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const parsed = LoginSchema.safeParse({
@@ -37,6 +38,9 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   } catch (e) {
     if (e instanceof APIError && e.status === "FORBIDDEN" && e.message === INACTIVE_ACCOUNT_MESSAGE) {
       return { error: INACTIVE_ACCOUNT_MESSAGE, loginId };
+    }
+    if (e instanceof APIError && e.status === "FORBIDDEN" && e.message === LOCKED_ACCOUNT_MESSAGE) {
+      return { error: LOCKED_ACCOUNT_MESSAGE, loginId };
     }
     if (e instanceof APIError) return { error: WRONG_CREDENTIALS, loginId };
     throw e;

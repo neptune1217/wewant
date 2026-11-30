@@ -30,6 +30,7 @@ export type UserProfile = {
   phone: string;
   active: boolean;
   mustChangePw: boolean;
+  locked: boolean;
   lastLoginAt: string | null;
 };
 
@@ -48,6 +49,7 @@ export async function loadUserProfile(userId: string): Promise<UserProfile | nul
     phone: u.phone,
     active: u.user_activ,
     mustChangePw: u.must_change_pw,
+    locked: u.locked_at !== null,
     lastLoginAt: u.last_login_at ? kst(u.last_login_at) : null,
   };
 }

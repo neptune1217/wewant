@@ -24,6 +24,7 @@ import {
   createUser,
   resetUserPassword,
   setUserActive,
+  unlockUser,
   updateUser,
   type TempPasswordResult,
 } from "./actions";
@@ -42,6 +43,8 @@ export type UserRow = {
   mustChangePw: boolean;
   lastLoginAt: string;
   isMe: boolean;
+  /** 로그인 5회 연속 실패로 잠김 */
+  locked: boolean;
 };
 
 type Option = { value: string; label: string };
@@ -58,6 +61,7 @@ export function UsersTable({
   const [editing, setEditing] = useState<UserRow | "new" | null>(null);
   const [toggling, setToggling] = useState<UserRow | null>(null);
   const [resetting, setResetting] = useState<UserRow | null>(null);
+  const [unlocking, setUnlocking] = useState<UserRow | null>(null);
   const [issued, setIssued] = useState<TempPasswordResult | null>(null);
 
   const columns: DataColumn<UserRow>[] = [
@@ -91,7 +95,12 @@ export function UsersTable({
       accessorKey: "activeValue",
       header: "상태",
       filterFn: "equalsString",
-      cell: ({ row }) => <StatusBadge active={row.original.active} />,
+      cell: ({ row }) => (
+        <span className="inline-flex items-center gap-1">
+          <StatusBadge active={row.original.active} />
+          {row.original.locked && <Badge variant="destructive">잠김</Badge>}
+        </span>
+      ),
     },
     {
       id: "actions",
@@ -101,6 +110,11 @@ export function UsersTable({
         const r = row.original;
         return (
           <div className="flex justify-end gap-1">
+            {r.locked && (
+              <Button size="sm" variant="outline" onClick={() => setUnlocking(r)}>
+                잠금 해제
+              </Button>
+            )}
             <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>
               수정
             </Button>
@@ -206,6 +220,22 @@ export function UsersTable({
           confirmLabel={toggling.active ? "비활성화" : "활성화"}
           destructive={toggling.active}
           onConfirm={() => setUserActive(toggling.id, !toggling.active)}
+        />
+      )}
+
+      {unlocking && (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setUnlocking(null)}
+          title="계정 잠금 해제"
+          description={
+            <p>
+              <b>{unlocking.name}</b>({unlocking.loginId}) 계정은 비밀번호를 5번 연속 틀려 잠겨 있습니다. 잠금을 풀면 바로
+              다시 로그인할 수 있습니다. 본인이 비밀번호를 잊었다면 &quot;비밀번호 초기화&quot;를 쓰세요(잠금도 함께 풀립니다).
+            </p>
+          }
+          confirmLabel="잠금 해제"
+          onConfirm={() => unlockUser(unlocking.id)}
         />
       )}
 

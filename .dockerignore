@@ -1,0 +1,17 @@
+# 이미지에 넣지 않을 것 (비밀정보·빌드 결과·개발 파일)
+.env
+.env*.local
+node_modules
+.next
+src/generated
+backups
+playwright-report
+test-results
+e2e/.auth
+.git
+.claude
+*.md
+!README.md
+Thumbs.db
+~$*.xlsx
+.next-e2e

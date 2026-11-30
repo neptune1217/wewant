@@ -3,6 +3,7 @@
 춘천시청 각 부서 담당자가 엑셀로 따로 관리하던 위원회·위원 정보를 하나의 DB로 통합 관리하는 웹 시스템. 현재는 **프로토타입**이며 모든 데이터는 가상이다.
 
 ## 먼저 읽을 문서
+- `docs/운영매뉴얼.md` — 서버·새 PC 설치(`docker compose up -d --build`), 백업·복원, 잠금 해제
 - `docs/개발계획.md` — 기술스택, 권한 설계, 단계별 진행 순서와 완료 기준
 - `docs/데이터모델.md` — 테이블·필드·계산 규칙. **원본 자료와 다르면 이 문서가 우선**
 - 원본 자료: `테이블 설명.txt`, `필드변수 설명.txt`, `테이블 및 필드명(예시데이터 포함).xlsx`
@@ -51,6 +52,7 @@
 - [x] 10단계 통계
 - [x] 11단계 사용자정보 탭
 - [x] 12단계 기존 엑셀 일괄 가져오기
+- [x] 13단계 점검과 배포
 
 ## 구현 메모 (1단계에서 확정)
 - Prisma 생성 코드는 `src/generated/prisma`(커밋 안 함). 가져오기: `@/generated/prisma/client`, 선택값은 `@/generated/prisma/enums`
@@ -134,3 +136,12 @@
 - 검사 규칙 `src/lib/rules/import-rules.ts`(parseImportRow, validateImport, cellDate — 테스트 있음). 엑셀 읽기·DB 상황·반영은 `src/lib/import-roster.ts`
 - 서버 동작의 대상별 권한 판정(`assertPermission`)은 도우미 함수가 아니라 **각 서버 동작 본문**에 있어야 한다(구조 검사 테스트가 확인 — 12단계에서 걸려서 고침)
 - 확정은 파일을 다시 검사하고 `expected_count`(미리보기의 정상+경고 행 수)와 다르면 거부
+
+## 구현 메모 (13단계에서 확정)
+- **DB 연결은 반드시 `src/lib/db-adapter.ts`의 `pgAdapter()`로 만든다**(연결 시간대 UTC 고정). DB 서버 시간대가 Asia/Seoul이라 그냥 `new PrismaPg()`를 쓰면 시각이 9시간 어긋난다
+- 계정 잠금: `src/lib/auth.ts`의 `hooks`(before: 잠김 거부, after: 실패 횟수·잠금). 규칙 `rules/login-rules.ts`. 해제는 `admin/users`의 `unlockUser`, 비상 `npm run user:unlock -- 아이디`
+- 세션 만료: `permissions.ts`의 `checkSession`이 `rules/session-rules.ts`로 판정(30분 미사용·8시간). Better Auth 자체 연장은 끔(updateAge = expiresIn)
+- 운영: `Dockerfile`(runner·tools) + `docker-compose.yml`(db·migrate·app·backup, tools는 profile). 개발은 `npm run db:up`(DB만). 운영 첫 시드는 `SEED_MODE=base SEED_ONLY_IF_EMPTY=true`
+- `next.config.ts`: `output: "standalone"`, `distDir`는 `NEXT_DIST_DIR`(Playwright는 `.next-e2e`)
+- Playwright: `npm run e2e` — 테스트 전용 DB `wewant_e2e`를 매번 지우고 다시 만든 뒤(이름 확인 후) 포트 3100에서 실행. Prisma는 AI가 `migrate reset`을 실행하면 막으므로 `drop database` + `migrate deploy`로 한다
+- 백업 스크립트 `scripts/backup.sh`·`backup-loop.sh`·`restore.sh`는 LF 줄바꿈 유지(`.gitattributes`)

@@ -104,21 +104,25 @@ model TB_Auth {
 /// 사용자. Better Auth의 사용자 테이블을 겸한다 (src/lib/auth.ts에서 필드 연결).
 /// 주의: Better Auth는 코드상 PK 이름이 `id`여야 하므로 Prisma 필드명만 `id`이고 DB 컬럼은 `user_id`다.
 model TB_User {
-  id             String    @id @default(dbgenerated("('u'::text || lpad((nextval('tb_user_seq'::regclass))::text, 5, '0'::text))")) @map("user_id")
-  login_id       String    @unique
-  user_name      String
-  dept_id        String
-  phone          String    @db.VarChar(4)
-  auth_id        String
-  user_activ     Boolean   @default(true)
-  must_change_pw Boolean   @default(true)
-  last_login_at  DateTime? @db.Timestamptz(3)
+  id                 String    @id @default(dbgenerated("('u'::text || lpad((nextval('tb_user_seq'::regclass))::text, 5, '0'::text))")) @map("user_id")
+  login_id           String    @unique
+  user_name          String
+  dept_id            String
+  phone              String    @db.VarChar(4)
+  auth_id            String
+  user_activ         Boolean   @default(true)
+  must_change_pw     Boolean   @default(true)
+  last_login_at      DateTime? @db.Timestamptz(3)
+  /// 연속 로그인 실패 횟수 (성공하면 0). 5가 되면 locked_at을 채운다
+  failed_login_count Int       @default(0)
+  /// 잠긴 시각. 값이 있으면 잠김 — 총괄이 풀 때까지 로그인 불가
+  locked_at          DateTime? @db.Timestamptz(3)
   /// Better Auth 필수값. 이메일은 쓰지 않으므로 내부용 주소(login_id@wewant.local)를 넣고 화면에 표시하지 않는다.
-  email          String    @unique
-  email_verified Boolean   @default(false)
-  image          String?
-  created_at     DateTime  @default(now()) @db.Timestamptz(3)
-  updated_at     DateTime  @updatedAt @db.Timestamptz(3)
+  email              String    @unique
+  email_verified     Boolean   @default(false)
+  image              String?
+  created_at         DateTime  @default(now()) @db.Timestamptz(3)
+  updated_at         DateTime  @updatedAt @db.Timestamptz(3)
 
   dept TB_Dept @relation(fields: [dept_id], references: [dept_id], onDelete: Restrict)
   auth TB_Auth @relation(fields: [auth_id], references: [auth_id], onDelete: Restrict)

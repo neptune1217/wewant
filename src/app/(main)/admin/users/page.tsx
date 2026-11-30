@@ -36,6 +36,7 @@ export default async function UsersPage() {
       ? u.last_login_at.toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })
       : "",
     isMe: u.id === me.userId,
+    locked: u.locked_at !== null,
   }));
 
   const deptOptions = depts

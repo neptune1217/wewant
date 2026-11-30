@@ -5,8 +5,11 @@
 
 - 개발 계획: [docs/개발계획.md](docs/개발계획.md)
 - 데이터 모델: [docs/데이터모델.md](docs/데이터모델.md)
+- **서버·새 PC에 설치해 운영하기**: [docs/운영매뉴얼.md](docs/운영매뉴얼.md) — `.env` 작성 후 `docker compose up -d --build` 한 번
 
-## 처음 실행하기
+아래는 **개발 PC**에서 코드를 고치며 실행하는 방법입니다.
+
+## 개발 PC에서 처음 실행하기
 
 준비물: Node.js LTS, Git, Docker Desktop (**Docker Desktop을 먼저 켜 둡니다**)
 
@@ -66,7 +69,10 @@ npm run dev
 | 명령 | 하는 일 |
 |---|---|
 | `npm test` | 규칙 계산 테스트(Vitest) 실행 |
-| `npm run db:up` / `npm run db:down` | DB 켜기 / 끄기 (데이터는 보존) |
+| `npm run e2e` | 권한 시나리오 테스트(Playwright). DB가 켜져 있어야 함. 테스트 전용 DB `wewant_e2e`를 매번 새로 만들고 포트 3100에 앱을 띄움 |
+| `npm run e2e:report` | 마지막 Playwright 결과를 브라우저로 보기 |
+| `npm run user:unlock -- 아이디` | 잠긴 계정 비상 해제 |
+| `npm run db:up` / `npm run db:down` | DB만 켜기 / 끄기 (데이터는 보존). 개발 중에는 `docker compose up`을 쓰지 않습니다(운영용 화면까지 켜짐) |
 | `npm run db:migrate` | 스키마 변경 후 마이그레이션 만들기·적용 |
 | `npm run db:seed` | 예시 엑셀 데이터 넣기 |
 | `npm run db:studio` | DB 내용을 화면으로 보기 |
@@ -79,4 +85,10 @@ npx prisma migrate reset
 
 ```bash
 npm run db:seed
+```
+
+Playwright를 처음 쓰는 PC에서는 테스트용 브라우저를 한 번 설치합니다.
+
+```bash
+npx playwright install chromium
 ```

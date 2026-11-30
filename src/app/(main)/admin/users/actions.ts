@@ -208,7 +208,11 @@ export async function resetUserPassword(id: string): Promise<ActionResult<TempPa
           },
         });
       }
-      const after = await tx.tB_User.update({ where: { id }, data: { must_change_pw: true } });
+      // 임시 비밀번호를 새로 주면 잠금도 함께 푼다
+      const after = await tx.tB_User.update({
+        where: { id },
+        data: { must_change_pw: true, locked_at: null, failed_login_count: 0 },
+      });
       await tx.tB_Session.deleteMany({ where: { user_id: id } });
       await writeAudit(tx, {
         userId: actor.userId,
@@ -226,5 +230,30 @@ export async function resetUserPassword(id: string): Promise<ActionResult<TempPa
       userName: before.user_name,
       tempPassword,
     });
+  });
+}
+
+/** 계정 잠금 해제 (로그인 5회 연속 실패로 잠긴 계정). 실패 횟수도 0으로 되돌린다. */
+export async function unlockUser(id: string): Promise<ActionResult> {
+  return adminAction(async (actor) => {
+    const before = await prisma.tB_User.findUnique({ where: { id } });
+    if (!before) return fail("사용자를 찾을 수 없습니다.");
+    if (!before.locked_at && before.failed_login_count === 0) return ok("잠기지 않은 계정입니다.");
+
+    await prisma.$transaction(async (tx) => {
+      await tx.tB_User.update({ where: { id }, data: { locked_at: null, failed_login_count: 0 } });
+      await writeAudit(tx, {
+        userId: actor.userId,
+        action: AuditAction.UPDATE,
+        table: TABLE,
+        targetId: id,
+        before: { locked_at: before.locked_at, failed_login_count: before.failed_login_count },
+        after: { locked_at: null, failed_login_count: 0 },
+        note: "잠금 해제",
+      });
+    });
+    revalidatePath(PATH);
+    revalidatePath(`/users/${id}`);
+    return ok(`${before.user_name} 님의 계정 잠금을 풀었습니다.`);
   });
 }

@@ -2,6 +2,11 @@
  * 예시 엑셀(가상 데이터)을 읽어 DB에 넣는 시드 스크립트.
  * 실행: npx prisma db seed   (여러 번 실행해도 같은 결과 — 고유코드 기준으로 덮어쓴다)
  *
+ * 환경 변수
+ * - SEED_MODE=base      : 기준정보만 — 부서, 권한, 위원회 직위명, 총괄(r01) 계정. 운영 서버 첫 실행용
+ *   (없거나 full)       : 예시 엑셀 전체 — 위원회·인물·위촉까지. 개발·시연용
+ * - SEED_ONLY_IF_EMPTY=true : 사용자가 한 명이라도 있으면 아무것도 하지 않는다 (운영 서버 재시작 때 덮어쓰기 방지)
+ *
  * 엑셀 → DB 변환 규칙 (docs/데이터모델.md 기준)
  * - y/n → true/false, 빈 칸 → null
  * - TB_Pos.person_id의 오타 u00001 → p00001
@@ -19,7 +24,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { hashPassword } from "better-auth/crypto";
 import ExcelJS from "exceljs";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { pgAdapter } from "../src/lib/db-adapter";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { AppointKind, AppointType, EndReason } from "../src/generated/prisma/enums";
 import {
@@ -102,7 +107,13 @@ function todayKST(): Date {
 // ───────────── 시드 ─────────────
 
 async function main() {
-  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+  const prisma = new PrismaClient({ adapter: pgAdapter(process.env.DATABASE_URL!) });
+  const mode = process.env.SEED_MODE === "base" ? "base" : "full";
+  if (process.env.SEED_ONLY_IF_EMPTY === "true" && (await prisma.tB_User.count()) > 0) {
+    console.log("이미 데이터가 있어 시드를 건너뜁니다 (SEED_ONLY_IF_EMPTY=true).");
+    await prisma.$disconnect();
+    return;
+  }
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(EXCEL_PATH);
   const today = todayKST();
@@ -130,7 +141,7 @@ async function main() {
     auth_name: req(r.auth_name, "auth_name"),
   }));
 
-  const users = readSheet(wb, "TB_User").map((r) => {
+  const allUsers = readSheet(wb, "TB_User").map((r) => {
     const user_id = req(r.user_id, "user_id");
     return {
       id: user_id, // DB 컬럼명은 user_id (schema.prisma 참고)
@@ -144,6 +155,9 @@ async function main() {
       must_change_pw: true,
     };
   });
+
+  // 기준정보 모드에서는 총괄 계정만
+  const users = mode === "base" ? allUsers.filter((u) => u.auth_id === "r01") : allUsers;
 
   const comms = readSheet(wb, "TB_Comm").map((r) => ({
     comm_id: req(r.comm_id, "comm_id"),
@@ -235,13 +249,15 @@ async function main() {
         createdAccounts++;
       }
     }
-    for (const c of comms) await tx.tB_Comm.upsert({ where: { comm_id: c.comm_id }, create: c, update: c });
     for (const s of apPositions)
       await tx.tB_Ap_Position.upsert({ where: { appos_id: s.appos_id }, create: s, update: s });
-    for (const p of persons) await tx.tB_Person.upsert({ where: { person_id: p.person_id }, create: p, update: p });
-    for (const p of positions) await tx.tB_Pos.upsert({ where: { pos_id: p.pos_id }, create: p, update: p });
-    for (const t of appoints)
-      await tx.tB_Appoint.upsert({ where: { appoint_id: t.appoint_id }, create: t, update: t });
+    if (mode === "full") {
+      for (const c of comms) await tx.tB_Comm.upsert({ where: { comm_id: c.comm_id }, create: c, update: c });
+      for (const p of persons) await tx.tB_Person.upsert({ where: { person_id: p.person_id }, create: p, update: p });
+      for (const p of positions) await tx.tB_Pos.upsert({ where: { pos_id: p.pos_id }, create: p, update: p });
+      for (const t of appoints)
+        await tx.tB_Appoint.upsert({ where: { appoint_id: t.appoint_id }, create: t, update: t });
+    }
 
     // 엑셀 코드를 직접 넣었으므로 자동 채번 시퀀스를 "가장 큰 번호 다음"으로 맞춘다.
     const seqs: [string, string, string][] = [
@@ -262,17 +278,19 @@ async function main() {
     }
   });
 
-  console.log("시드 완료:");
+  console.log(`시드 완료 (${mode === "base" ? "기준정보만" : "예시 데이터 전체"}):`);
   console.table({
     TB_Dept: depts.length,
     TB_Auth: auths.length,
     TB_User: users.length,
-    TB_Comm: comms.length,
     TB_Ap_Position: apPositions.length,
-    TB_Person: persons.length,
-    TB_Pos: positions.length,
-    TB_Appoint: appoints.length,
+    ...(mode === "full"
+      ? { TB_Comm: comms.length, TB_Person: persons.length, TB_Pos: positions.length, TB_Appoint: appoints.length }
+      : {}),
   });
+  if (mode === "base") {
+    console.log(`총괄 계정: ${users.map((u) => u.login_id).join(", ")} — 첫 로그인 때 비밀번호를 바꿔야 합니다.`);
+  }
   console.log(`새로 만든 로그인 계정: ${createdAccounts}개 (이미 있던 계정의 비밀번호는 그대로 둠)`);
   await prisma.$disconnect();
 }

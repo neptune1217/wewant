@@ -3,7 +3,7 @@
  * 개발 중 코드가 다시 불려도 DB 연결이 계속 늘어나지 않도록 하나만 만들어 재사용한다.
  */
 import "server-only";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { pgAdapter } from "@/lib/db-adapter";
 import { PrismaClient } from "@/generated/prisma/client";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
@@ -11,7 +11,7 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL이 설정되지 않았습니다 (.env 확인)");
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  return new PrismaClient({ adapter: pgAdapter(connectionString) });
 }
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();

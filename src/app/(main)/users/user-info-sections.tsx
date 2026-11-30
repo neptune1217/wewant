@@ -10,7 +10,7 @@ export function ProfileList({ profile }: { profile: UserProfile }) {
     ["부서", profile.deptName],
     ["권한", profile.authName],
     ["전화(내선)", profile.phone],
-    ["상태", profile.active ? "활성" : "비활성"],
+    ["상태", `${profile.active ? "활성" : "비활성"}${profile.locked ? " · 잠김(로그인 5회 연속 실패)" : ""}`],
     ["마지막 로그인", profile.lastLoginAt ?? "-"],
   ];
   return (

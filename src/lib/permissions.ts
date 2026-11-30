@@ -2,6 +2,7 @@
  * 권한 관문 — 모든 Server Action·Route Handler·화면은 이 파일을 거친다. (CLAUDE.md 규칙 1)
  *
  * - requireUser(): 로그인 세션 확인 → 현재 사용자 반환. 없으면 로그인 화면으로 보낸다.
+ *   30분 동안 쓰지 않았거나 로그인 후 8시간이 지난 세션은 지우고 로그인 화면으로 보낸다 (rules/session-rules.ts).
  * - requireAdmin(): 총괄(r01)만 통과.
  * - assertPermission(): 판정 결과가 false면 PermissionError를 던진다.
  * - 판정 규칙(canEditComm 등)은 rules/permission-rules.ts의 순수 함수를 그대로 다시 내보낸다.
@@ -13,6 +14,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { accessStatus } from "@/lib/rules/access-rules";
+import { sessionState, shouldTouch, type SessionState } from "@/lib/rules/session-rules";
 import {
   canEditComm,
   canViewCommDetail,
@@ -42,40 +44,64 @@ export type CurrentUser = Actor & {
   lastLoginAt: Date | null;
 };
 
+type SessionCheck = { user: CurrentUser | null; expired: Exclude<SessionState, "ACTIVE"> | null };
+
 /**
- * 세션에서 현재 사용자를 읽는다 (한 요청 안에서는 한 번만 DB 조회).
- * 세션이 없거나 사용자가 없으면 null. 비활성 사용자는 세션을 모두 지우고 null.
+ * 세션 확인 (한 요청 안에서는 한 번만 DB 조회).
+ * - 세션이 없거나 사용자가 없으면 user = null
+ * - 30분 미사용·8시간 초과면 그 세션을 지우고 expired에 이유를 담는다
+ * - 비활성 사용자는 세션을 모두 지운다
+ * - 쓰고 있으면 마지막 사용 시각(TB_Session.updated_at)을 1분에 한 번 기록한다
  */
-export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+const checkSession = cache(async (): Promise<SessionCheck> => {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return null;
+  if (!session) return { user: null, expired: null };
+
+  const now = new Date();
+  const s = session.session;
+  const state = sessionState({ createdAt: s.createdAt, lastActiveAt: s.updatedAt, now });
+  if (state !== "ACTIVE") {
+    await prisma.tB_Session.deleteMany({ where: { id: s.id } });
+    return { user: null, expired: state };
+  }
+  if (shouldTouch(s.updatedAt, now)) {
+    await prisma.tB_Session.updateMany({ where: { id: s.id }, data: { updated_at: now } });
+  }
 
   const user = await prisma.tB_User.findUnique({
     where: { id: session.user.id },
     include: { dept: true, auth: true },
   });
-  if (!user) return null;
+  if (!user) return { user: null, expired: null };
 
   if (!user.user_activ) {
     // 로그인 중에 비활성화된 경우: 남은 세션을 모두 끊는다
     await prisma.tB_Session.deleteMany({ where: { user_id: user.id } });
-    return null;
+    return { user: null, expired: null };
   }
 
   return {
-    userId: user.id,
-    authId: user.auth_id,
-    active: user.user_activ,
-    loginId: user.login_id,
-    name: user.user_name,
-    deptId: user.dept_id,
-    deptName: user.dept.dept_name,
-    authName: user.auth.auth_name,
-    phone: user.phone,
-    mustChangePw: user.must_change_pw,
-    lastLoginAt: user.last_login_at,
+    expired: null,
+    user: {
+      userId: user.id,
+      authId: user.auth_id,
+      active: user.user_activ,
+      loginId: user.login_id,
+      name: user.user_name,
+      deptId: user.dept_id,
+      deptName: user.dept.dept_name,
+      authName: user.auth.auth_name,
+      phone: user.phone,
+      mustChangePw: user.must_change_pw,
+      lastLoginAt: user.last_login_at,
+    },
   };
 });
+
+/** 현재 사용자 (없거나 만료면 null) */
+export async function getCurrentUser(): Promise<CurrentUser | null> {
+  return (await checkSession()).user;
+}
 
 /**
  * 로그인한 사용자만 통과. 아니면 로그인 화면으로 이동.
@@ -85,8 +111,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 export async function requireUser(
   options: { allowPendingPasswordChange?: boolean } = {},
 ): Promise<CurrentUser> {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  const { user, expired } = await checkSession();
+  if (!user) redirect(expired ? `/login?expired=${expired === "IDLE" ? "idle" : "max"}` : "/login");
   if (user.mustChangePw && !options.allowPendingPasswordChange) redirect("/change-password");
   return user;
 }

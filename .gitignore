@@ -29,3 +29,10 @@ npm-debug.log*
 
 # Claude Code 로컬 설정
 /.claude/
+
+# DB 백업 파일 (개인정보가 들어갈 수 있으므로 커밋하지 않음)
+/backups/*
+!/backups/README.txt
+
+# Playwright 테스트 서버 빌드 폴더
+/.next-e2e/
