@@ -314,7 +314,7 @@ function TempPasswordDialog({ result, onClose }: { result: TempPasswordResult | 
               }
             }}
           >
-            복사
+            임시 비밀번호 복사
           </Button>
           <Button onClick={onClose}>확인했습니다</Button>
         </DialogFooter>
