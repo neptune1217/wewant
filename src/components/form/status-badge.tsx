@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 /** 활성/비활성 표시 */
 export function StatusBadge({ active }: { active: boolean }) {
   return active ? (
-    <Badge variant="secondary">활성</Badge>
+    <Badge variant="success">활성</Badge>
   ) : (
     <Badge variant="outline" className="text-muted-foreground">
       비활성

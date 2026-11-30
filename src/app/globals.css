@@ -4,12 +4,37 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * WeWant 디자인 시스템 — Deep Indigo Minimalism
+ * 색·글꼴·모서리·움직임은 모두 여기 토큰으로만 정한다. 화면 코드에서 색 코드를 직접 쓰지 않는다.
+ * (예외: 그래프 색은 src/lib/chart-colors.ts — 사용자 지정 색)
+ */
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --font-sans: var(--font-pretendard), "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
   --font-mono: ui-monospace, Consolas, monospace;
   --font-heading: var(--font-sans);
+
+  /* 브랜드 */
+  --color-brand: var(--brand);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-soft: var(--brand-soft);
+  --color-selected: var(--selected);
+  --color-primary-hover: var(--primary-hover);
+  --color-surface: var(--surface);
+
+  /* 의미 색 (성공·경고·오류·정보) */
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -17,6 +42,7 @@
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
@@ -42,52 +68,76 @@
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-xl: calc(var(--radius) * 1.2);
+  --radius-2xl: calc(var(--radius) * 1.6);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-}
 
-body {
-  font-family: var(--font-sans);
+  /* 움직임: 150~200ms */
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* ── 브랜드 팔레트 (요청 기준값) ── */
+  --brand: #110478; /* Primary */
+  --brand-navy: #09023d; /* Deep Navy */
+  --primary-hover: #3022a0; /* Primary Hover */
+  --brand-accent: #5046d4; /* Accent */
+  --brand-soft: #dcd9f7; /* Secondary */
+  --selected: #efedfc; /* Selected Background */
+  --surface: #ffffff; /* Surface */
+
+  /* ── shadcn 공통 토큰에 연결 ── */
+  --background: #f6f7fc; /* Page Background */
+  --foreground: #171532; /* Primary Text */
+  --card: var(--surface);
+  --card-foreground: #171532;
+  --popover: var(--surface);
+  --popover-foreground: #171532;
+  --primary: var(--brand);
+  --primary-foreground: #ffffff;
+  --secondary: var(--selected);
+  --secondary-foreground: var(--brand);
+  --muted: #f0f1f8; /* 옅은 인디고 회색 — 보조 면, 막대 바탕 */
+  --muted-foreground: #68677c; /* Secondary Text (흰 바탕 대비 5.6:1) */
+  --accent: var(--selected); /* 메뉴·행 강조 배경 */
+  --accent-foreground: var(--brand);
+  --border: #e3e3ee; /* Border */
+  --input: #8a89a4; /* 입력칸 테두리 — 입력칸 경계 대비 3:1 이상(WCAG 1.4.11) */
+  --ring: var(--brand-accent); /* 포커스 링 */
+  --radius: 0.625rem; /* 10px */
+
+  /* ── 의미 색 ── */
+  --destructive: #c4321c;
+  --danger-soft: #fdecea;
+  --success: #0f7552; /* 성공 면 대비 5.1:1 */
+  --success-soft: #e6f5ef;
+  --warning: #a15c07;
+  --warning-soft: #fdf3e2;
+  --info: var(--brand-accent);
+  --info-soft: var(--selected);
+
+  --chart-1: #110478;
+  --chart-2: #5046d4;
+  --chart-3: #8f88e6;
+  --chart-4: #dcd9f7;
+  --chart-5: #09023d;
+
+  /* ── 사이드바: 딥인디고 ── */
+  --sidebar: var(--brand);
+  --sidebar-foreground: #e4e2f8;
+  --sidebar-muted: #a9a4dd; /* 그룹 제목 등 (배경 대비 6.9:1) */
+  --sidebar-primary: rgb(255 255 255 / 0.14); /* 활성 메뉴 배경 */
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgb(255 255 255 / 0.08); /* 마우스 올림 */
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.1);
+  --sidebar-ring: #a9a4dd;
 }
 
 .dark {
+  /* 다크 모드는 아직 지원하지 않는다 (요청 범위 밖). shadcn 기본값을 남겨 둔다 */
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -106,29 +156,49 @@ body {
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
+    @apply border-border outline-ring/60;
   }
   html {
     @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground text-sm leading-6;
+    font-feature-settings: "ss06"; /* Pretendard: 구분이 쉬운 숫자 모양 */
+  }
+  /* 키보드로 이동할 때만 또렷한 포커스 링 */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+  ::selection {
+    background: var(--brand-soft);
+    color: var(--brand-navy);
+  }
+}
+
+@layer utilities {
+  /* 페이지·섹션 제목 */
+  .text-page-title {
+    @apply text-2xl font-semibold tracking-[-0.02em] text-foreground;
+  }
+  .text-section-title {
+    @apply text-base font-semibold tracking-[-0.01em] text-foreground;
+  }
+}
+
+/* 움직임 줄이기 설정을 켠 사용자에게는 애니메이션·전환을 거의 없앤다 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
