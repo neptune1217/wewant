@@ -35,7 +35,7 @@ export function AccessInbox({ inbox, mine }: { inbox: InboxRow[]; mine: MyReqRow
   const [deciding, setDeciding] = useState<Deciding>(null);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid items-stretch gap-6 md:grid-cols-2">
       <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
         <h2 className="text-section-title">처리할 열람 요청 {inbox.length > 0 && `(${inbox.length}건)`}</h2>
         {inbox.length === 0 ? (
