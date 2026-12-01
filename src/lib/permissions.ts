@@ -52,8 +52,8 @@ type SessionCheck = { user: CurrentUser | null; expired: Exclude<SessionState, "
  * - 30분 미사용·8시간 초과면 그 세션을 지우고 expired에 이유를 담는다
  * - 비활성 사용자는 세션을 모두 지운다
  * - 쓰고 있으면 마지막 사용 시각(TB_Session.updated_at)을 1분에 한 번 기록한다
- *   (touch = false면 기록하지 않는다 — 알림 자동 갱신처럼 사람이 쓰지 않아도 오는 요청이
- *    30분 미사용 로그아웃을 막지 않도록)
+ *   (touch = false면 기록하지 않고 만료 세션도 지우지 않는다 — 알림 자동 갱신처럼 사람이 쓰지 않아도
+ *    오는 요청이 30분 미사용 로그아웃을 막거나, 로그아웃 이유 안내를 가로채지 않도록)
  */
 const checkSession = cache(async (touch: boolean): Promise<SessionCheck> => {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -63,7 +63,9 @@ const checkSession = cache(async (touch: boolean): Promise<SessionCheck> => {
   const s = session.session;
   const state = sessionState({ createdAt: s.createdAt, lastActiveAt: s.updatedAt, now });
   if (state !== "ACTIVE") {
-    await prisma.tB_Session.deleteMany({ where: { id: s.id } });
+    // 자동 요청(touch = false)은 만료된 세션을 지우지 않는다. 지우면 다음 화면에서
+    // "30분 미사용으로 로그아웃" 같은 이유를 보여 줄 수 없다 → 정리는 사람이 연 다음 화면이 한다
+    if (touch) await prisma.tB_Session.deleteMany({ where: { id: s.id } });
     return { user: null, expired: state };
   }
   if (touch && shouldTouch(s.updatedAt, now)) {
