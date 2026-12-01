@@ -66,7 +66,7 @@ export function UsersTable({
   const [resetting, setResetting] = useState<UserRow | null>(null);
   const [unlocking, setUnlocking] = useState<UserRow | null>(null);
   const [issued, setIssued] = useState<TempPasswordResult | null>(null);
-  const { selected: s, selectColumn, isRowSelected } = useRowSelection(rows, {
+  const { selected: s, clear, selectColumn, isRowSelected } = useRowSelection(rows, {
     getId: (r) => r.id,
     getLabel: (r) => r.name,
   });
@@ -126,12 +126,10 @@ export function UsersTable({
           { columnId: "activeValue", label: "상태", options: ACTIVE_FILTER_OPTIONS, defaultValue: "Y" },
         ]}
         isRowSelected={isRowSelected}
+        selectionHint="행을 선택하면 작업 버튼이 나타납니다"
         actionBar={
-          <SelectionBar
-            selectedLabel={s ? `${s.name} (${s.loginId})` : null}
-            placeholder="작업할 사용자를 왼쪽 체크박스로 선택하세요"
-            ariaLabel="선택한 사용자 작업"
-          >
+          s && (
+          <SelectionBar selectedLabel={`${s.name} (${s.loginId})`} onClear={clear} ariaLabel="선택한 사용자 작업">
             {s?.locked && (
               <Button
                 size="sm"
@@ -163,6 +161,7 @@ export function UsersTable({
               />
             </WithReason>
           </SelectionBar>
+          )
         }
         toolbar={<Button onClick={() => setEditing("new")}>사용자 등록</Button>}
       />

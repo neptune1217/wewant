@@ -188,8 +188,11 @@ export function CommitteesTable({
           { columnId: "status", label: "상태", options: STATUS_OPTIONS },
         ]}
         isRowSelected={(r) => r.id === selectedId}
+        selectionHint="행을 선택하면 작업 버튼이 나타납니다"
         actionBar={
+          selected && (
           <SelectionActions
+            onClear={() => setSelectedId(null)}
             selected={selected}
             isAdmin={isAdmin}
             onEdit={setEditing}
@@ -197,6 +200,7 @@ export function CommitteesTable({
             onApprove={setApproving}
             onDelete={setDeleting}
           />
+          )
         }
         toolbar={<Button onClick={() => setEditing("new")}>위원회 등록</Button>}
       />
@@ -289,6 +293,7 @@ export function CommitteesTable({
  * 고른 위원회가 없으면 흐리게, 활성/비활성 버튼은 고른 위원회 상태에 따라 글자·색이 바뀐다.
  */
 function SelectionActions({
+  onClear,
   selected,
   isAdmin,
   onEdit,
@@ -296,7 +301,8 @@ function SelectionActions({
   onApprove,
   onDelete,
 }: {
-  selected: CommRow | null;
+  onClear: () => void;
+  selected: CommRow;
   isAdmin: boolean;
   onEdit: (r: CommRow) => void;
   onToggle: (r: CommRow) => void;
@@ -307,11 +313,7 @@ function SelectionActions({
   const active = selected?.active ?? true;
   const deleteBlocked = selected !== null && !selected.canDelete;
   return (
-    <SelectionBar
-      selectedLabel={selected?.name ?? null}
-      placeholder="작업할 위원회를 왼쪽 체크박스로 선택하세요"
-      ariaLabel="선택한 위원회 작업"
-    >
+    <SelectionBar selectedLabel={selected.name} onClear={onClear} ariaLabel="선택한 위원회 작업">
       {isAdmin && selected?.status === "PENDING" && (
         <Button size="sm" onClick={() => onApprove(selected)}>
           <Check aria-hidden /> 승인

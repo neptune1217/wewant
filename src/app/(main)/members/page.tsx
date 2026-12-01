@@ -1,3 +1,4 @@
+import { FileDown, RotateCcw, Search } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -40,11 +41,13 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
         }
       />
 
-      <form method="get" className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-card p-5 sm:grid-cols-3 lg:grid-cols-5">
+      {/* 조회 조건 상자 — 목록 화면 공통 모양(같은 폭 격자)과 맞춘다. 조건은 주소에 담겨 엑셀과 공유 */}
+      <form method="get" aria-label="조회 조건" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+        <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3">
         <Field label="성명" htmlFor="f-name">
           <Input id="f-name" name="name" defaultValue={filter.name ?? ""} maxLength={30} />
         </Field>
-        <Field label="출생연도" htmlFor="f-from">
+        <Field label="출생연도" htmlFor="f-from" wide>
           <div className="flex items-center gap-1">
             <Input id="f-from" name="birthFrom" inputMode="numeric" placeholder="부터" defaultValue={filter.birthFrom ?? ""} maxLength={4} />
             <span className="text-muted-foreground">~</span>
@@ -80,34 +83,49 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
         <Field label="부서" htmlFor="f-dept">
           <NativeSelect id="f-dept" name="dept" value={filter.deptId} options={deptOptions.map((o) => [o.value, o.label])} />
         </Field>
-        <div className="col-span-2 flex items-end gap-2 sm:col-span-1">
-          <Button type="submit">조회</Button>
-          <Link href="/members" className={buttonVariants({ variant: "ghost" })}>
-            초기화
+        </div>
+        <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
+          <Link href="/members" className={buttonVariants({ variant: "ghost", className: "text-muted-foreground" })}>
+            <RotateCcw aria-hidden /> 조건 초기화
           </Link>
+          <Button type="submit" className="min-w-24">
+            <Search aria-hidden /> 조회
+          </Button>
         </div>
       </form>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm">
-          조회 결과 <strong data-testid="member-count">{result.length}</strong>건
-        </p>
-        {result.length > 0 && (
-          // 파일 내려받기는 화면 이동이 아니므로 일반 링크(a)를 쓴다
-          <a href={`/members/export${query ? `?${query}` : ""}`} className={buttonVariants({ variant: "outline" })}>
-            엑셀 내보내기
-          </a>
-        )}
-      </div>
-      <MembersTable rows={result} />
+      <MembersTable
+        rows={result}
+        toolbar={
+          result.length > 0 ? (
+            // 파일 내려받기는 화면 이동이 아니므로 일반 링크(a)를 쓴다
+            <a href={`/members/export${query ? `?${query}` : ""}`} className={buttonVariants({ variant: "outline" })}>
+              <FileDown aria-hidden /> 엑셀 내보내기
+            </a>
+          ) : undefined
+        }
+      />
     </section>
   );
 }
 
-function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
+function Field({
+  label,
+  htmlFor,
+  wide = false,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  /** 두 칸 폭 (출생연도 범위처럼 입력칸이 둘인 경우) */
+  wide?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor={htmlFor}>{label}</Label>
+    <div className={wide ? "col-span-2 flex min-w-0 flex-col gap-1.5" : "flex min-w-0 flex-col gap-1.5"}>
+      <Label htmlFor={htmlFor} className="text-xs font-medium text-muted-foreground">
+        {label}
+      </Label>
       {children}
     </div>
   );

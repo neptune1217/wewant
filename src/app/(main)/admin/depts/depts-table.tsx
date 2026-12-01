@@ -41,7 +41,7 @@ const TYPE_OPTIONS = [
 export function DeptsTable({ rows, guksoOptions }: { rows: DeptRow[]; guksoOptions: Option[] }) {
   const [editing, setEditing] = useState<DeptRow | "new" | null>(null);
   const [toggling, setToggling] = useState<DeptRow | null>(null);
-  const { selected, selectColumn, isRowSelected } = useRowSelection(rows, { getId: (r) => r.id, getLabel: (r) => r.name });
+  const { selected, clear, selectColumn, isRowSelected } = useRowSelection(rows, { getId: (r) => r.id, getLabel: (r) => r.name });
 
   const columns: DataColumn<DeptRow>[] = [
     selectColumn,
@@ -92,12 +92,10 @@ export function DeptsTable({ rows, guksoOptions }: { rows: DeptRow[]; guksoOptio
           { columnId: "activeValue", label: "상태", options: ACTIVE_FILTER_OPTIONS, defaultValue: "Y" },
         ]}
         isRowSelected={isRowSelected}
+        selectionHint="행을 선택하면 작업 버튼이 나타납니다"
         actionBar={
-          <SelectionBar
-            selectedLabel={selected ? `${selected.name} (${selected.id})` : null}
-            placeholder="작업할 부서를 왼쪽 체크박스로 선택하세요"
-            ariaLabel="선택한 부서 작업"
-          >
+          selected && (
+          <SelectionBar selectedLabel={`${selected.name} (${selected.id})`} onClear={clear} ariaLabel="선택한 부서 작업">
             <Button size="sm" variant="outline" disabled={!selected} onClick={() => selected && setEditing(selected)}>
               <Pencil aria-hidden /> 수정
             </Button>
@@ -107,6 +105,7 @@ export function DeptsTable({ rows, guksoOptions }: { rows: DeptRow[]; guksoOptio
               onClick={() => selected && setToggling(selected)}
             />
           </SelectionBar>
+          )
         }
         toolbar={<Button onClick={() => setEditing("new")}>부서 등록</Button>}
       />

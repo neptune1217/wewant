@@ -154,7 +154,8 @@
 - 화면 틀: `src/app/(main)/layout.tsx` = 사이드바(`components/layout/app-sidebar.tsx`, 메뉴는 `nav-items.ts`) + 상단 바(`top-bar.tsx`: 위치 표시·Ctrl+K·알림·사용자 메뉴) + 본문. 새 화면을 만들면 `nav-items.ts`에 메뉴를 추가한다
 - 화면 맨 위는 `PageHeader`(제목 24px), 묶음은 `Panel` 또는 `rounded-lg border border-border bg-card`, 빈 상태는 `EmptyState` (`components/page-header.tsx`, `empty-state.tsx`)
 - 동적 화면(위원회 상세 등)은 `<PageCrumbs items=[...] />`로 위치 표시를 정한다
-- **목록 표의 행 작업은 모두 체크박스 선택 + 표 위 작업 줄**(위원회·위원 명부·부서·직위명·사용자). 행마다 버튼·⋯ 메뉴를 두지 않는다. 체크박스 열은 `useRowSelection`(`components/data-table/selection.tsx`, 위원 명부만 자체 처리), 작업 줄은 `SelectionBar`·`WithReason`·`ActiveToggleButton`(`row-actions.tsx`), 표에는 `DataTable`의 `actionBar`·`isRowSelected`. 한 번에 하나만 고르고, 할 수 없는 작업은 흐리게 두고 마우스를 올리면 이유를 보여 준다. 위험한 작업(비활성화·해촉·삭제)은 빨간 글자(`DANGER_BUTTON`), 다시 활성화는 초록
+- **목록 화면 = 두 상자**(`DataTable`): ① 조회 조건 상자(검색칸 한 줄 + 같은 폭 격자의 선택칸, 선택칸이 2개 이하면 한 줄, 기본값과 다른 조건은 "적용 중" 칩·조건 초기화) ② 결과 상자(머리줄: 건수·`toolbar` 버튼 → 표 → 페이지 이동). 위원 조회는 서버 양식이라 같은 모양으로 따로 맞춤(`members/page.tsx`)
+- **행 작업은 체크박스로 하나 고르면 결과 상자 머리줄이 작업 줄로 바뀐다**(위원회·위원 명부·부서·직위명·사용자). 행마다 버튼·⋯ 메뉴를 두지 않는다. 체크박스 열 `useRowSelection`(`selection.tsx`, 위원회·위원 명부는 자체 처리), 작업 줄 `SelectionBar`(고른 항목·버튼·선택 해제)를 고른 행이 있을 때만 `actionBar`로 넘기고, 없을 때는 `selectionHint` 안내. 할 수 없는 작업은 흐리게 + `WithReason`으로 이유. 위험한 작업은 `DANGER_BUTTON`(빨강), 다시 활성화는 초록
 - 부서(국소·부서)를 고르는 선택칸은 **부서코드 순**으로 정렬한다(가나다순 아님)
 - 통합 검색 서버 동작은 `src/app/(main)/search-actions.ts`(위원회 이름만). 위원 검색은 위원 조회 화면으로 보낸다
 - 대비: 본문·보조 글자 AA(4.5:1), 입력칸 테두리 3:1 이상으로 맞춰 두었다. 색을 바꾸면 다시 계산한다

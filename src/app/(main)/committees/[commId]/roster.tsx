@@ -210,7 +210,16 @@ export function Roster({
         ]}
         emptyMessage="위원이 없습니다."
         isRowSelected={(r) => r.appointId === selected?.appointId}
-        actionBar={canEdit ? <RosterActions selected={selected} onOpen={(kind, row) => setDialog({ kind, row })} /> : undefined}
+        {...(canEdit ? { selectionHint: "행을 선택하면 작업 버튼이 나타납니다" } : {})}
+        actionBar={
+          canEdit && selected ? (
+            <RosterActions
+              selected={selected}
+              onClear={() => setPicked(null)}
+              onOpen={(kind, row) => setDialog({ kind, row })}
+            />
+          ) : undefined
+        }
         toolbar={
           canEdit && options?.commActive ? (
             <Button onClick={() => setDialog({ kind: "new" })}>신규 위촉</Button>
@@ -251,9 +260,11 @@ type RowDialogKind = "dismiss" | "reappoint" | "appos" | "pos" | "person" | "del
  */
 function RosterActions({
   selected: r,
+  onClear,
   onOpen,
 }: {
-  selected: RosterRow | null;
+  selected: RosterRow;
+  onClear: () => void;
   onOpen: (kind: RowDialogKind, row: RosterRow) => void;
 }) {
   const ended = r && !r.active ? "이미 해촉된 건입니다" : null;
@@ -284,8 +295,8 @@ function RosterActions({
   };
   return (
     <SelectionBar
-      selectedLabel={r ? `${r.name} (${r.apposName}, ${r.start} 위촉${r.active ? "" : " · 해촉"})` : null}
-      placeholder="작업할 위원을 왼쪽 체크박스로 선택하세요"
+      selectedLabel={`${r.name} (${r.apposName}, ${r.start} 위촉${r.active ? "" : " · 해촉"})`}
+      onClear={onClear}
       ariaLabel="선택한 위원 작업"
     >
       {btn("reappoint", <RefreshCw aria-hidden />, "연임")}

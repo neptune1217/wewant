@@ -26,7 +26,7 @@ export type PositionRow = {
 export function PositionsTable({ rows }: { rows: PositionRow[] }) {
   const [editing, setEditing] = useState<PositionRow | "new" | null>(null);
   const [toggling, setToggling] = useState<PositionRow | null>(null);
-  const { selected, selectColumn, isRowSelected } = useRowSelection(rows, { getId: (r) => r.id, getLabel: (r) => r.name });
+  const { selected, clear, selectColumn, isRowSelected } = useRowSelection(rows, { getId: (r) => r.id, getLabel: (r) => r.name });
 
   const columns: DataColumn<PositionRow>[] = [
     selectColumn,
@@ -53,12 +53,10 @@ export function PositionsTable({ rows }: { rows: PositionRow[] }) {
           { columnId: "activeValue", label: "상태", options: ACTIVE_FILTER_OPTIONS, defaultValue: "Y" },
         ]}
         isRowSelected={isRowSelected}
+        selectionHint="행을 선택하면 작업 버튼이 나타납니다"
         actionBar={
-          <SelectionBar
-            selectedLabel={selected?.name ?? null}
-            placeholder="작업할 직위명을 왼쪽 체크박스로 선택하세요"
-            ariaLabel="선택한 직위명 작업"
-          >
+          selected && (
+          <SelectionBar selectedLabel={selected.name} onClear={clear} ariaLabel="선택한 직위명 작업">
             <Button size="sm" variant="outline" disabled={!selected} onClick={() => selected && setEditing(selected)}>
               <Pencil aria-hidden /> 수정
             </Button>
@@ -68,6 +66,7 @@ export function PositionsTable({ rows }: { rows: PositionRow[] }) {
               onClick={() => selected && setToggling(selected)}
             />
           </SelectionBar>
+          )
         }
         toolbar={<Button onClick={() => setEditing("new")}>직위명 등록</Button>}
       />

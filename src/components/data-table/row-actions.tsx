@@ -4,7 +4,7 @@
  * 목록 표의 선택·작업 부품 (위원회·위원 명부·부서·직위명·사용자 표가 함께 쓴다).
  * 체크박스로 행 하나를 고르고, 표 위 작업 줄(SelectionBar)의 버튼으로 처리한다.
  */
-import { Ban, RotateCcw } from "lucide-react";
+import { Ban, CircleCheck, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -59,37 +59,33 @@ export function RowCheckbox({
 }
 
 /**
- * 표 위 작업 줄 — 체크박스로 고른 행의 이름과 작업 버튼을 한 줄에 둔다.
- * 고른 행이 없으면 안내 문구를 보여 주고, 버튼은 각 화면이 흐리게(disabled) 만든다.
+ * 작업 줄 — 행을 고르면 결과 상자의 머리줄(건수·등록 버튼 자리)을 이 줄이 대신한다.
+ * 왼쪽: 고른 항목, 가운데: 그 항목에 쓸 수 있는 작업 버튼, 오른쪽: 선택 해제.
+ * 각 화면은 고른 행이 있을 때만 이 부품을 DataTable의 actionBar로 넘긴다.
  */
 export function SelectionBar({
   selectedLabel,
-  placeholder,
+  onClear,
   ariaLabel,
   children,
 }: {
-  selectedLabel: string | null;
-  placeholder: string;
+  selectedLabel: string;
+  onClear: () => void;
   ariaLabel: string;
   children: React.ReactNode;
 }) {
   return (
-    <div
-      role="group"
-      aria-label={ariaLabel}
-      className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-2"
-    >
-      <span className="mr-2 min-w-0 truncate text-[13px]" aria-live="polite">
-        {selectedLabel ? (
-          <>
-            <span className="text-muted-foreground">선택: </span>
-            <b className="font-medium">{selectedLabel}</b>
-          </>
-        ) : (
-          <span className="text-muted-foreground">{placeholder}</span>
-        )}
-      </span>
-      {children}
+    <div role="group" aria-label={ariaLabel} className="flex w-full flex-wrap items-center gap-x-3 gap-y-2">
+      <p className="flex min-w-0 items-center gap-1.5 text-sm" aria-live="polite">
+        <CircleCheck className="size-4 shrink-0 text-brand" aria-hidden />
+        <b className="truncate font-semibold text-brand">{selectedLabel}</b>
+        <span className="shrink-0 text-muted-foreground">선택됨</span>
+      </p>
+      <span className="hidden h-5 w-px bg-brand-soft sm:block" aria-hidden />
+      <div className="flex flex-wrap items-center gap-1.5">{children}</div>
+      <Button variant="ghost" size="sm" onClick={onClear} className="ml-auto text-muted-foreground">
+        <X aria-hidden /> 선택 해제
+      </Button>
     </div>
   );
 }

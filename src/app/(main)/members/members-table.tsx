@@ -2,6 +2,7 @@
 
 /** 위원 조회 결과 표 — 거르기는 서버(주소 조건)에서 끝났고, 여기서는 정렬만 한다 */
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn } from "@/components/data-table/data-table-features";
 import { DupWarningIcon } from "@/components/dup-warning-icon";
@@ -69,6 +70,16 @@ const columns: DataColumn<MemberRow>[] = [
   },
 ];
 
-export function MembersTable({ rows }: { rows: MemberRow[] }) {
-  return <DataTable columns={columns} data={rows} searchable={false} showCount={false} emptyMessage="조건에 맞는 위원이 없습니다." />;
+/** 조회 조건은 화면 위 양식(서버)에서 거르므로 표 안에는 검색칸을 두지 않는다 */
+export function MembersTable({ rows, toolbar }: { rows: MemberRow[]; toolbar?: ReactNode }) {
+  return (
+    <DataTable
+      columns={columns}
+      data={rows}
+      searchable={false}
+      resultLabel="조회 결과"
+      toolbar={toolbar}
+      emptyMessage="조건에 맞는 위원이 없습니다."
+    />
+  );
 }
