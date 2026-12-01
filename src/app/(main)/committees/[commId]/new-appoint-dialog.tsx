@@ -5,6 +5,7 @@
  * ① 인물 검색 → ② (없으면) 인물 등록 → ③ 소속직위 선택·추가 → ④ 위촉 정보
  * 모든 저장은 서버 동작이 권한과 규칙을 다시 확인한다.
  */
+import { RotateCcw } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { DupWarningIcon } from "@/components/dup-warning-icon";
@@ -385,7 +386,8 @@ function AppointStep({
   const [type, setType] = useState("APPOINTED");
   const [kind, setKind] = useState("NEW");
   const [start, setStart] = useState(options.today);
-  const [expire, setExpire] = useState("");
+  /** 사용자가 직접 고친 만료 예정일. null이면 위촉일과 위원회 임기로 자동 계산한 값을 쓴다 */
+  const [manualExpire, setManualExpire] = useState<string | null>(null);
 
   let autoExpire = "";
   try {
@@ -393,6 +395,7 @@ function AppointStep({
   } catch {
     autoExpire = "";
   }
+  const expire = manualExpire ?? autoExpire;
   const posLabel = person.positions.find((p) => p.posId === posId)?.label ?? "";
   const warnings = result && !result.ok ? (result.warnings ?? []) : [];
 
@@ -460,15 +463,22 @@ function AppointStep({
             <FormField
               name="expire_due"
               label="만료 예정일"
-              hint={`비워 두면 위촉일 + ${options.termYr}년 − 1일 = ${autoExpire || "-"}. ${kind === "BY_ELECT" ? "보궐이면 전임자의 남은 임기 만료일을 넣으세요." : ""}`}
+              hint={`위원회 임기 정보에 따라 자동으로 계산되며, 별도 지정도 가능합니다.${kind === "BY_ELECT" ? " 보궐이면 전임자의 남은 임기 만료일로 바꿔 주세요." : ""}`}
             >
-              <Input
-                id="expire_due"
-                name="expire_due"
-                type="date"
-                value={expire}
-                onChange={(e) => setExpire(e.target.value)}
-              />
+              <div className="flex items-center gap-2">
+                <Input
+                  id="expire_due"
+                  name="expire_due"
+                  type="date"
+                  value={expire}
+                  onChange={(e) => setManualExpire(e.target.value)}
+                />
+                {manualExpire !== null && manualExpire !== autoExpire && (
+                  <Button type="button" variant="ghost" size="sm" className="shrink-0" onClick={() => setManualExpire(null)}>
+                    <RotateCcw aria-hidden /> 자동 계산
+                  </Button>
+                )}
+              </div>
             </FormField>
           </div>
         ) : (
