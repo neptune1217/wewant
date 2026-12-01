@@ -64,6 +64,8 @@ export function DataTable<TData extends RowData>({
   actionBar,
   selectionHint,
   resultLabel = "전체",
+  headerStart,
+  emptyAction,
 }: {
   columns: DataColumn<TData>[];
   data: TData[];
@@ -86,6 +88,10 @@ export function DataTable<TData extends RowData>({
   selectionHint?: string;
   /** 건수 앞 말 (예: 전체 12건, 조회 결과 12건) */
   resultLabel?: string;
+  /** 결과 상자 머리줄 맨 앞에 둘 것 (예: 회의내역의 연도 이동) */
+  headerStart?: ReactNode;
+  /** 빈 목록 안내 아래에 둘 것 (예: 회의가 있는 다른 연도 바로가기) */
+  emptyAction?: ReactNode;
 }) {
   const tableId = useId();
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -246,6 +252,7 @@ export function DataTable<TData extends RowData>({
         >
           {actionBar ?? (
             <>
+              {headerStart}
               {showCount && (
                 <p className="flex items-baseline gap-2 text-sm" aria-live="polite">
                   <span>
@@ -305,7 +312,7 @@ export function DataTable<TData extends RowData>({
                     {filtered ? (
                       <EmptyState icon={SearchX} title="검색 결과가 없습니다" description="검색어나 필터를 바꿔 보세요." />
                     ) : (
-                      <EmptyState title={emptyMessage} />
+                      <EmptyState title={emptyMessage} action={emptyAction} />
                     )}
                   </TableCell>
                 </TableRow>

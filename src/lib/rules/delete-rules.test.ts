@@ -89,4 +89,8 @@ describe("위원회 삭제(잘못 입력) — 위촉 기록이 하나도 없을 
   it("해촉 건을 포함해 위촉 기록이 있으면 비활성화만", () => {
     expect(commDeleteBlock(1)).toMatch(/비활성화/);
   });
+  it("회의내역이 있으면 지울 수 없다 (실제로 운영된 위원회)", () => {
+    expect(commDeleteBlock(0, 1)).toMatch(/회의내역/);
+    expect(commDeleteBlock(0, 0)).toBeNull();
+  });
 });

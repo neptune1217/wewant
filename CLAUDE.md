@@ -164,5 +164,12 @@
 - 설치근거 `inst_basis`(법령·조례·규칙·훈령·기타)와 설치유형 `inst_type`(강행·임의)은 다른 칸이다. 예시 엑셀의 `inst_type` 열은 설치근거로 읽는다(`seed.ts`)
 - 정원: `member_cap`(최대) + `member_cap_min`(범위일 때만). 표시·미달 판정은 `comm-rules.ts`의 `formatCapacity`·`isUnderCapacity`. 폼의 `cap_mode`는 저장하지 않는 칸
 - 글자로 찾아 고르는 선택칸은 `components/form/combo-field.tsx`(포함 검색). 필수 칸은 `FormField`에 `required`(빨간 *)
-- 삭제(잘못 입력): `deleteAppoint`(appoint-actions.ts), `deleteComm`(committees/actions.ts), 규칙 `rules/delete-rules.ts`
+- 삭제(잘못 입력): `deleteAppoint`(appoint-actions.ts), `deleteComm`(committees/actions.ts), 규칙 `rules/delete-rules.ts`. 위원회는 위촉 기록·회의내역이 모두 없을 때만 삭제
+
+## 회의내역 (2026-12-01)
+- 테이블 `TB_Meeting`(`m00001`), 위원회 상세의 위원 명부 아래 `committees/[commId]/meetings.tsx`. 서버 동작 `meeting-actions.ts`(createMeeting·updateMeeting·deleteMeeting, 담당자·총괄만 `canEditComm`)
+- 연도별 목록(〈 2026년 〉, 처음은 올해), 규칙 `rules/meeting-rules.ts`(meetingsOfYear·meetingYearSummary·한글 표기), 입력 검사 `validation/meeting.ts` — 테스트 있음
+- 회의명칭을 누르면 읽기 전용 상세 창(열람만 가능한 사람도). `DataTable`의 `headerStart`(머리줄 앞 연도 이동)·`emptyAction`(회의가 있는 다른 연도 바로가기)
+- 공통 대화상자(`ui/dialog.tsx`)는 화면 높이를 넘으면 안에서 스크롤된다(max-h + overflow-y-auto)
+- **개발 DB에 `npm run db:seed`를 다시 돌리지 않는다** — 예시 행을 덮어써 화면에서 바꾼 내용(담당자 등)이 되돌아가고 지운 행이 되살아난다. 예시를 더하려면 그 행만 넣는다
 - 삭제 확인은 `components/form/delete-choice-dialog.tsx`(2단계): 먼저 잘못 입력인지 해촉·폐지인지 묻고(후자는 해촉·비활성화 창으로), 잘못 입력이면 복구 불가 경고 후 삭제. 버튼 이름은 그냥 "삭제"

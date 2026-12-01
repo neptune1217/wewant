@@ -26,7 +26,7 @@ import { hashPassword } from "better-auth/crypto";
 import ExcelJS from "exceljs";
 import { pgAdapter } from "../src/lib/db-adapter";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { AppointKind, AppointType, EndReason } from "../src/generated/prisma/enums";
+import { AppointKind, AppointType, EndReason, MeetingMethod, MeetingType } from "../src/generated/prisma/enums";
 import {
   APPOINT_TYPE_LABEL,
   DEPT_TYPE_LABEL,
@@ -231,6 +231,15 @@ async function main() {
     };
   });
 
+  // 회의내역 예시 (가상 데이터) — 예시 엑셀에 없어서 여기서 만든다. 있는 위원회에만 넣는다
+  const commIds = new Set(comms.map((c) => c.comm_id));
+  const meetings = [
+    { meeting_id: "m00001", comm_id: "c00001", meeting_name: "2025년 제2차 정기회의", meeting_date: new Date("2025-11-14"), attendee_cnt: 8, meeting_type: MeetingType.REGULAR, meeting_method: MeetingMethod.FACE, main_content: "2026년 운영 계획 심의 (가상)", place: "시청 소회의실", remark: null },
+    { meeting_id: "m00002", comm_id: "c00001", meeting_name: "2026년 제1차 정기회의", meeting_date: new Date("2026-03-12"), attendee_cnt: 9, meeting_type: MeetingType.REGULAR, meeting_method: MeetingMethod.FACE, main_content: "민원 처리 현황 보고\n제도 개선안 심의 (가상)", place: "시청 대회의실", remark: null },
+    { meeting_id: "m00003", comm_id: "c00001", meeting_name: "2026년 제1차 임시회의", meeting_date: new Date("2026-06-20"), attendee_cnt: 7, meeting_type: MeetingType.EXTRA, meeting_method: MeetingMethod.WRITTEN, main_content: "긴급 안건 서면 의결 (가상)", place: null, remark: "서면 의결서 회수 7부" },
+    { meeting_id: "m00004", comm_id: "c00002", meeting_name: "2026년 상반기 평가회의", meeting_date: new Date("2026-07-08"), attendee_cnt: 12, meeting_type: MeetingType.REGULAR, meeting_method: MeetingMethod.VIDEO, main_content: "주요업무 상반기 평가 (가상)", place: "영상회의", remark: null },
+  ].filter((m) => commIds.has(m.comm_id));
+
   await prisma.$transaction(async (tx) => {
     for (const d of depts) await tx.tB_Dept.upsert({ where: { dept_id: d.dept_id }, create: d, update: d });
     for (const a of auths) await tx.tB_Auth.upsert({ where: { auth_id: a.auth_id }, create: a, update: a });
@@ -263,6 +272,8 @@ async function main() {
       for (const p of positions) await tx.tB_Pos.upsert({ where: { pos_id: p.pos_id }, create: p, update: p });
       for (const t of appoints)
         await tx.tB_Appoint.upsert({ where: { appoint_id: t.appoint_id }, create: t, update: t });
+      for (const m of meetings)
+        await tx.tB_Meeting.upsert({ where: { meeting_id: m.meeting_id }, create: m, update: m });
     }
 
     // 엑셀 코드를 직접 넣었으므로 자동 채번 시퀀스를 "가장 큰 번호 다음"으로 맞춘다.
@@ -275,6 +286,7 @@ async function main() {
       ["tb_pos_seq", "TB_Pos", "pos_id"],
       ["tb_appoint_seq", "TB_Appoint", "appoint_id"],
       ["tb_accessreq_seq", "TB_AccessReq", "req_id"],
+      ["tb_meeting_seq", "TB_Meeting", "meeting_id"],
     ];
     for (const [seq, table, col] of seqs) {
       // 고정된 이름만 쓰므로 안전하다 (사용자 입력 없음)
@@ -291,7 +303,7 @@ async function main() {
     TB_User: users.length,
     TB_Ap_Position: apPositions.length,
     ...(mode === "full"
-      ? { TB_Comm: comms.length, TB_Person: persons.length, TB_Pos: positions.length, TB_Appoint: appoints.length }
+      ? { TB_Comm: comms.length, TB_Person: persons.length, TB_Pos: positions.length, TB_Appoint: appoints.length, TB_Meeting: meetings.length }
       : {}),
   });
   if (mode === "base") {

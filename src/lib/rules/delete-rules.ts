@@ -6,7 +6,7 @@
  *
  * 위촉 건은 같은 위원회·같은 인물의 기록 중 "가장 최근 건"만 지울 수 있다(이어진 기록이 끊기지 않게).
  * 연임·직위변경 건을 지우면 그 건을 만들며 끝냈던 바로 앞 건을 다시 재임 중으로 되돌린다.
- * 위원회는 위촉 기록(해촉 포함)이 하나도 없을 때만 지울 수 있다.
+ * 위원회는 위촉 기록(해촉 포함)과 회의내역이 하나도 없을 때만 지울 수 있다.
  */
 
 export type ChainAppoint = {
@@ -55,10 +55,13 @@ export function orphanCleanup(refs: { posRefs: number; personRefs: number }): {
   return { deletePos: refs.posRefs === 0, deletePerson: refs.personRefs === 0 };
 }
 
-/** 위원회 삭제 가능 여부. 가능하면 null */
-export function commDeleteBlock(appointCount: number): string | null {
+/** 위원회 삭제 가능 여부. 가능하면 null. 위촉 기록·회의내역이 하나라도 있으면 실제로 운영된 위원회로 본다 */
+export function commDeleteBlock(appointCount: number, meetingCount = 0): string | null {
   if (appointCount > 0) {
     return "위촉 기록(해촉 포함)이 있는 위원회는 지울 수 없습니다. 폐지된 위원회는 비활성화하세요.";
+  }
+  if (meetingCount > 0) {
+    return "회의내역이 있는 위원회는 지울 수 없습니다. 잘못 입력한 회의를 먼저 지우거나, 폐지된 위원회는 비활성화하세요.";
   }
   return null;
 }

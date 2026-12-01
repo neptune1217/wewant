@@ -141,7 +141,7 @@ export async function setCommActive(id: string, active: boolean): Promise<Action
 }
 
 /**
- * 삭제(잘못 입력) — 위촉 기록(해촉 포함)이 하나도 없을 때만 행을 지운다.
+ * 삭제(잘못 입력) — 위촉 기록(해촉 포함)과 회의내역이 하나도 없을 때만 행을 지운다.
  * 실제로 운영됐던 위원회는 비활성화(폐지)한다. 그 위원회의 열람 요청도 함께 지운다.
  */
 export async function deleteComm(id: string): Promise<ActionResult> {
@@ -149,7 +149,10 @@ export async function deleteComm(id: string): Promise<ActionResult> {
     const before = await prisma.tB_Comm.findUnique({ where: { comm_id: id } });
     if (!before) return fail("위원회를 찾을 수 없습니다.");
     assertPermission(canEditComm(actor, { mngUserId: before.mng_user_id }), "이 위원회를 삭제할 권한이 없습니다.");
-    const blocked = commDeleteBlock(await prisma.tB_Appoint.count({ where: { comm_id: id } }));
+    const blocked = commDeleteBlock(
+      await prisma.tB_Appoint.count({ where: { comm_id: id } }),
+      await prisma.tB_Meeting.count({ where: { comm_id: id } }),
+    );
     if (blocked) return fail(blocked);
 
     await prisma.$transaction(async (tx) => {

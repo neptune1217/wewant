@@ -19,7 +19,7 @@ export function CommDetailActions({
   currentLabels,
   name,
   memberCount,
-  appointTotal,
+  recordTotal,
 }: {
   isAdmin: boolean;
   status: CommStatus;
@@ -28,8 +28,8 @@ export function CommDetailActions({
   currentLabels: { dept?: string; manager?: string };
   name: string;
   memberCount: number;
-  /** 해촉 포함 위촉 기록 수. 0이면 삭제(잘못 입력)할 수 있다 */
-  appointTotal: number;
+  /** 위촉 기록(해촉 포함) + 회의내역 수. 0이면 삭제(잘못 입력)할 수 있다 */
+  recordTotal: number;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -47,7 +47,7 @@ export function CommDetailActions({
       <Button variant="outline" onClick={() => setToggling(true)}>
         {active ? "비활성화" : "활성화"}
       </Button>
-      {appointTotal === 0 && (
+      {recordTotal === 0 && (
         <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setDeleting(true)}>
           <Trash2 aria-hidden /> 삭제
         </Button>

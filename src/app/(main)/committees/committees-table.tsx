@@ -332,7 +332,7 @@ function SelectionActions({
         {active ? <Ban aria-hidden /> : <RotateCcw aria-hidden />}
         {active ? "비활성화" : "활성화"}
       </Button>
-      <WithReason reason={deleteBlocked ? "위촉 기록(해촉 포함)이 있어 지울 수 없습니다. 위원 명부에서 위촉 건을 먼저 삭제하세요." : null}>
+      <WithReason reason={deleteBlocked ? "위촉 기록(해촉 포함)이나 회의내역이 있어 지울 수 없습니다. 위원 명부·회의내역에서 먼저 삭제하세요." : null}>
         <Button
           size="sm"
           variant="outline"

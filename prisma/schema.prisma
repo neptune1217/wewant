@@ -41,6 +41,17 @@ enum OpType {
   NON_STANDING @map("비상설")
 }
 
+enum MeetingType {
+  REGULAR @map("정기회의")
+  EXTRA   @map("임시회의")
+}
+
+enum MeetingMethod {
+  FACE    @map("대면")
+  WRITTEN @map("서면")
+  VIDEO   @map("영상")
+}
+
 enum Gender {
   MALE   @map("남")
   FEMALE @map("여")
@@ -236,6 +247,7 @@ model TB_Comm {
   approver    TB_User?       @relation("CommApprover", fields: [approved_by], references: [id], onDelete: Restrict)
   appoints    TB_Appoint[]
   access_reqs TB_AccessReq[]
+  meetings    TB_Meeting[]
 
   @@index([dept_id])
   @@index([mng_user_id])
@@ -315,6 +327,26 @@ model TB_Appoint {
 // ───────────────────────── 열람 요청·변경 이력 ─────────────────────────
 
 /// 열람 요청. 승인 시 view_until(= 승인일 + view_days − 1)까지 읽기 전용 열람.
+/// 회의내역 — 위원회의 회의 개최 기록
+model TB_Meeting {
+  meeting_id     String        @id @default(dbgenerated("('m'::text || lpad((nextval('tb_meeting_seq'::regclass))::text, 5, '0'::text))"))
+  comm_id        String
+  meeting_name   String
+  meeting_date   DateTime      @db.Date
+  attendee_cnt   Int?
+  meeting_type   MeetingType
+  meeting_method MeetingMethod
+  main_content   String?
+  place          String?
+  remark         String?
+  created_at     DateTime      @default(now()) @db.Timestamptz(3)
+  updated_at     DateTime      @updatedAt @db.Timestamptz(3)
+
+  comm TB_Comm @relation(fields: [comm_id], references: [comm_id], onDelete: Restrict)
+
+  @@index([comm_id, meeting_date])
+}
+
 model TB_AccessReq {
   req_id      String    @id @default(dbgenerated("('q'::text || lpad((nextval('tb_accessreq_seq'::regclass))::text, 5, '0'::text))"))
   comm_id     String

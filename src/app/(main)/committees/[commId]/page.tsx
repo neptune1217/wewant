@@ -21,6 +21,7 @@ import { reappointCount, type AppointLite } from "@/lib/rules/appoint-rules";
 import { commStatus, formatCapacity, isUnderCapacity } from "@/lib/rules/comm-rules";
 import { appointDeletePlan } from "@/lib/rules/delete-rules";
 import { dDay, formatDate } from "@/lib/rules/term";
+import { Meetings, type MeetingRow } from "./meetings";
 import { Roster, type RosterRow } from "./roster";
 import { loadCommFormOptions, toCommEditPayload } from "../comm-options";
 import { CommStatusBadge } from "../comm-status-badge";
@@ -107,7 +108,10 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
             currentLabels={{ dept: comm.dept.dept_name, manager: comm.mng_user.user_name }}
             name={comm.comm_name}
             memberCount={comm._count.appoints}
-            appointTotal={await prisma.tB_Appoint.count({ where: { comm_id: comm.comm_id } })}
+            recordTotal={
+              (await prisma.tB_Appoint.count({ where: { comm_id: comm.comm_id } })) +
+              (await prisma.tB_Meeting.count({ where: { comm_id: comm.comm_id } }))
+            }
           />
           )
         }
@@ -163,8 +167,37 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
           }
         />
       </div>
+
+      <div className="flex flex-col gap-3">
+        <h2 className="text-section-title text-lg">회의내역</h2>
+        <Meetings
+          commId={comm.comm_id}
+          rows={await loadMeetingRows(comm.comm_id)}
+          canEdit={canEdit}
+          thisYear={todayKST().getUTCFullYear()}
+        />
+      </div>
     </section>
   );
+}
+
+/** 회의내역 행 (열람 권한이 있으면 모두 볼 수 있는 정보) */
+async function loadMeetingRows(commId: string): Promise<MeetingRow[]> {
+  const meetings = await prisma.tB_Meeting.findMany({
+    where: { comm_id: commId },
+    orderBy: [{ meeting_date: "asc" }, { meeting_id: "asc" }],
+  });
+  return meetings.map((m) => ({
+    meetingId: m.meeting_id,
+    name: m.meeting_name,
+    date: formatDate(m.meeting_date),
+    attendeeCnt: m.attendee_cnt,
+    type: m.meeting_type,
+    method: m.meeting_method,
+    mainContent: m.main_content,
+    place: m.place,
+    remark: m.remark,
+  }));
 }
 
 /** 위원 명부 행 만들기. 인물 수정·소속직위 변경용 값은 편집 권한이 있을 때만 싣는다. */
