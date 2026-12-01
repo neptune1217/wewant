@@ -18,6 +18,7 @@ export type DupAppointRow = {
   commId: string;
   commName: string;
   deptName: string;
+  mngUserId: string;
   mngUserName: string;
   /** 담당자 내선번호 (다른 위원회 담당자에게 확인 연락용) */
   mngUserPhone: string;
@@ -52,6 +53,7 @@ export async function getActiveAppointRows(personIds: string[]): Promise<Map<str
           comm_name: true,
           comm_activ: true,
           comm_approved: true,
+          mng_user_id: true,
           dept: { select: { dept_name: true } },
           mng_user: { select: { user_name: true, phone: true } },
         },
@@ -67,6 +69,7 @@ export async function getActiveAppointRows(personIds: string[]): Promise<Map<str
       commId: r.comm.comm_id,
       commName: r.comm.comm_name,
       deptName: r.comm.dept.dept_name,
+      mngUserId: r.comm.mng_user_id,
       mngUserName: r.comm.mng_user.user_name,
       mngUserPhone: r.comm.mng_user.phone,
       type: r.appoint_type,

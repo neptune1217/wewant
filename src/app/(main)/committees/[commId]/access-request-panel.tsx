@@ -1,7 +1,7 @@
 "use client";
 
 /** 열람 권한이 없을 때: 현재 요청 상태와 "열람 요청" 대화상자 */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AccessStatusBadge } from "@/components/access-status-badge";
 import { FieldError, FormDialog } from "@/components/form/form-dialog";
 import { Button } from "@/components/ui/button";
@@ -30,11 +30,18 @@ export function AccessRequestPanel({
   viewUntil: string | null;
   canRequest: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const requestable = canRequest && kind !== "PENDING" && kind !== "APPROVED";
+  // 중복위촉 조회 등에서 [열람 요청]으로 들어오면(주소 끝 #access-request) 요청 창을 바로 연다
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!requestable || window.location.hash !== "#access-request") return;
+    // 화면이 다 그려진 뒤에 연다 (그리는 도중 상태를 바꾸지 않도록)
+    const t = window.setTimeout(() => setOpen(true), 0);
+    return () => window.clearTimeout(t);
+  }, [requestable]);
 
   return (
-    <div className="flex w-full max-w-xl flex-col gap-3 rounded-lg border border-border bg-card p-5">
+    <div id="access-request" className="flex w-full max-w-xl flex-col gap-3 rounded-lg border border-border bg-card p-5">
       <div className="flex items-center gap-2">
         <span className="font-medium">열람 요청</span>
         <AccessStatusBadge kind={kind} viewUntil={viewUntil} />
