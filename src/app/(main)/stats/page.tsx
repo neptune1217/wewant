@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { requireUser } from "@/lib/permissions";
 import { parseStatsDept } from "@/lib/rules/stats-rules";
 import { loadStats, loadStatsDepts } from "@/lib/stats";
-import { StatsCharts } from "./stats-charts";
+import { StatsCharts, UnitChart } from "./stats-charts";
 
 export const metadata: Metadata = { title: "통계 | 춘천시 위원회·위원 통합관리" };
 
@@ -15,9 +15,10 @@ export const metadata: Metadata = { title: "통계 | 춘천시 위원회·위원
  */
 export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
   await requireUser();
-  const { depts, options } = await loadStatsDepts();
+  const { depts, options, names } = await loadStatsDepts();
   const deptId = parseStatsDept(await searchParams, depts);
-  const stats = await loadStats(depts, deptId);
+  const stats = await loadStats(depts, deptId, names);
+  const unitKind = deptId ? "부서별" : "국소별";
   const scopeLabel = deptId ? options.find((o) => o.value === deptId)?.label : "춘천시 전체";
 
   const cards: [string, number, string][] = [
@@ -70,6 +71,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
           </div>
         ))}
       </div>
+      {stats.units && <UnitChart title={`${unitKind} 위원회 수·위원 수`} unitLabel={unitKind === "국소별" ? "국소" : "부서"} data={stats.units} />}
       <StatsCharts stats={stats} />
     </section>
   );

@@ -63,6 +63,46 @@ export function scopeDeptIds(depts: StatsDept[], deptId: string | null): Set<str
   return new Set([deptId, ...depts.filter((x) => x.parentId === deptId).map((x) => x.deptId)]);
 }
 
+/** 국소에 속하지 않은 부서(사업소)들을 묶은 막대의 코드 (데이터모델: "사업소" 묶음) */
+export const OFFICE_UNIT = "OFFICES";
+
+/** 범위 안 단위별 막대의 단위: 막대 하나(unitId)에 묶이는 부서들 */
+export type StatsUnit = { unitId: string; deptIds: Set<string> };
+
+/**
+ * 범위 안을 나눌 단위 (부서코드 순).
+ * - 전체: 국소마다 하나(국소 + 하위 부서). 국소에 속하지 않은 부서(사업소)는 "사업소" 하나로 묶어 맨 뒤에
+ * - 국소: 하위 부서마다 하나 (국소 직속 위원회는 현실에 없으므로 막대를 두지 않는다)
+ * - 부서: null (단위별 막대 없음)
+ */
+export function breakdownUnits(depts: StatsDept[], deptId: string | null): StatsUnit[] | null {
+  const byCode = (a: StatsDept, b: StatsDept) => a.deptId.localeCompare(b.deptId);
+  if (!deptId) {
+    const units = depts
+      .filter((x) => x.type === "GUKSO")
+      .sort(byCode)
+      .map((x) => ({ unitId: x.deptId, deptIds: scopeDeptIds(depts, x.deptId)! }));
+    const offices = depts.filter((x) => x.type === "BUSEO" && x.parentId === null);
+    return offices.length ? [...units, { unitId: OFFICE_UNIT, deptIds: new Set(offices.map((x) => x.deptId)) }] : units;
+  }
+  const self = depts.find((x) => x.deptId === deptId);
+  if (!self || self.type === "BUSEO") return null;
+  return depts
+    .filter((x) => x.parentId === deptId)
+    .sort(byCode)
+    .map((x) => ({ unitId: x.deptId, deptIds: new Set([x.deptId]) }));
+}
+
+export type UnitCount = { unitId: string; commCount: number; memberCount: number };
+
+/** 단위별 위원회 수와 위원(재임 중 위촉 건) 수. 위원회가 없는 단위는 0 */
+export function countByUnit(units: StatsUnit[], comms: { deptId: string; memberCount: number }[]): UnitCount[] {
+  return units.map((u) => {
+    const mine = comms.filter((c) => u.deptIds.has(c.deptId));
+    return { unitId: u.unitId, commCount: mine.length, memberCount: mine.reduce((n, c) => n + c.memberCount, 0) };
+  });
+}
+
 export type Bucket = { key: string; label: string; count: number };
 
 export type StatsResult = {

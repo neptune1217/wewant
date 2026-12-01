@@ -4,6 +4,9 @@ import {
   ageBand,
   aggregateStats,
   ageOn,
+  breakdownUnits,
+  countByUnit,
+  OFFICE_UNIT,
   parseStatsDept,
   scopeDeptIds,
   type StatsDept,
@@ -116,5 +119,40 @@ describe("집계", () => {
     const e = aggregateStats([], [], today);
     expect([e.commCount, e.memberCount, e.personCount]).toEqual([0, 0, 0]);
     expect(e.ageBands.every((b) => b.count === 0)).toBe(true);
+  });
+});
+
+describe("범위 안의 단위별 막대 (국소별·부서별)", () => {
+  it("전체: 국소마다 하나(국소 + 하위 부서), 국소 밖의 부서(사업소)는 \"사업소\" 하나로 묶어 맨 뒤에", () => {
+    const units = breakdownUnits([...depts, { deptId: "s2", parentId: null, type: "BUSEO" }], null)!;
+    expect(units.map((u) => u.unitId)).toEqual(["g1", "g2", OFFICE_UNIT]);
+    expect([...units[0].deptIds].sort()).toEqual(["b1", "b2", "g1"]);
+    expect([...units[2].deptIds].sort()).toEqual(["s1", "s2"]);
+  });
+  it("전체: 사업소가 없으면 사업소 막대도 없다", () => {
+    const units = breakdownUnits(depts.filter((x) => x.deptId !== "s1"), null)!;
+    expect(units.map((u) => u.unitId)).toEqual(["g1", "g2"]);
+  });
+  it("국소: 하위 부서마다 하나 (국소 직속 막대는 없음)", () => {
+    const units = breakdownUnits(depts, "g1")!;
+    expect(units.map((u) => u.unitId)).toEqual(["b1", "b2"]);
+    expect([...units[0].deptIds]).toEqual(["b1"]);
+  });
+  it("부서: 단위별 막대 없음", () => {
+    expect(breakdownUnits(depts, "b1")).toBeNull();
+    expect(breakdownUnits(depts, "s1")).toBeNull();
+  });
+  it("단위별 위원회 수·위원 수 (위원회가 없는 단위는 0)", () => {
+    const units = breakdownUnits(depts, null)!;
+    const comms = [
+      { deptId: "b1", memberCount: 5 },
+      { deptId: "b2", memberCount: 7 },
+      { deptId: "b3", memberCount: 0 },
+    ];
+    expect(countByUnit(units, comms)).toEqual([
+      { unitId: "g1", commCount: 2, memberCount: 12 },
+      { unitId: "g2", commCount: 1, memberCount: 0 },
+      { unitId: OFFICE_UNIT, commCount: 0, memberCount: 0 },
+    ]);
   });
 });

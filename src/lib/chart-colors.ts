@@ -7,4 +7,7 @@ export const COLORS = {
   female: "#dc2626", // 빨강
   public: "#16a34a", // 초록
   private: "#f97316", // 주황
+  // 통계 단위별 막대(2026-12-01): 위원회 수 = 진한 인디고(왼쪽 축), 위원 수 = 연한 인디고(오른쪽 축)
+  comm: "#110478",
+  member: "#7c74e0",
 } as const;

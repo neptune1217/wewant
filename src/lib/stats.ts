@@ -6,12 +6,21 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { todayKST } from "@/lib/permissions";
 import { COUNTED_COMM_WHERE } from "@/lib/rules/comm-rules";
-import { aggregateStats, scopeDeptIds, type StatsDept, type StatsResult } from "@/lib/rules/stats-rules";
+import {
+  aggregateStats,
+  breakdownUnits,
+  countByUnit,
+  OFFICE_UNIT,
+  scopeDeptIds,
+  type StatsDept,
+  type StatsResult,
+  type UnitCount,
+} from "@/lib/rules/stats-rules";
 
 export type ScopeOption = { value: string; label: string; group: "국소" | "부서" };
 
-/** 범위 선택지용 부서 목록 (활성 부서만) */
-export async function loadStatsDepts(): Promise<{ depts: StatsDept[]; options: ScopeOption[] }> {
+/** 범위 선택지용 부서 목록 (활성 부서만). names: 부서코드 → 부서명 (단위별 막대 이름용) */
+export async function loadStatsDepts(): Promise<{ depts: StatsDept[]; options: ScopeOption[]; names: Record<string, string> }> {
   const rows = await prisma.tB_Dept.findMany({
     where: { dept_activ: true },
     select: { dept_id: true, dept_name: true, dept_type: true, parentdept_id: true, parent: { select: { dept_name: true } } },
@@ -25,16 +34,24 @@ export async function loadStatsDepts(): Promise<{ depts: StatsDept[]; options: S
       group: r.dept_type === "GUKSO" ? "국소" : "부서",
     }))
     .sort((a, b) => a.label.localeCompare(b.label, "ko"));
-  return { depts, options };
+  return { depts, options, names: Object.fromEntries(rows.map((r) => [r.dept_id, r.dept_name])) };
 }
 
-/** 범위(null = 전체)의 통계 */
-export async function loadStats(depts: StatsDept[], deptId: string | null): Promise<StatsResult> {
+/** 단위별 막대 한 줄 (전체 → 국소별, 국소 → 부서별) */
+export type UnitStat = UnitCount & { label: string };
+
+/** 범위(null = 전체)의 통계. units: 단위별 위원회 수·위원 수 (부서 범위면 null) */
+export async function loadStats(
+  depts: StatsDept[],
+  deptId: string | null,
+  names: Record<string, string>,
+): Promise<StatsResult & { units: UnitStat[] | null }> {
   const scope = scopeDeptIds(depts, deptId);
   const comms = await prisma.tB_Comm.findMany({
     where: { ...COUNTED_COMM_WHERE, ...(scope ? { dept_id: { in: [...scope] } } : {}) },
     select: {
       comm_id: true,
+      dept_id: true,
       appoints: {
         where: { appoint_activ: true },
         select: {
@@ -44,7 +61,14 @@ export async function loadStats(depts: StatsDept[], deptId: string | null): Prom
       },
     },
   });
-  return aggregateStats(
+  const unitDefs = breakdownUnits(depts, deptId);
+  const units = unitDefs
+    ? countByUnit(
+        unitDefs,
+        comms.map((c) => ({ deptId: c.dept_id, memberCount: c.appoints.length })),
+      ).map((u) => ({ ...u, label: u.unitId === OFFICE_UNIT ? "사업소" : (names[u.unitId] ?? u.unitId) }))
+    : null;
+  const result = aggregateStats(
     comms.map((c) => c.comm_id),
     comms.flatMap((c) =>
       c.appoints.map((a) => ({
@@ -58,4 +82,5 @@ export async function loadStats(depts: StatsDept[], deptId: string | null): Prom
     ),
     todayKST(),
   );
+  return { ...result, units };
 }
