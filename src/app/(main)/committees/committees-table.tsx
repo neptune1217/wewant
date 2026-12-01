@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AccessStatusBadge } from "@/components/access-status-badge";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn } from "@/components/data-table/data-table-features";
+import { DANGER_BUTTON, RowCheckbox, SelectionBar, SUCCESS_BUTTON, WithReason } from "@/components/data-table/row-actions";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { DeleteChoiceDialog } from "@/components/form/delete-choice-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -81,14 +82,12 @@ export function CommitteesTable({
       cell: ({ row }) => {
         const r = row.original;
         return (
-          <input
-            type="checkbox"
+          <RowCheckbox
+            label={r.name}
             checked={selectedId === r.id}
             disabled={!r.canEdit}
-            onChange={(e) => setSelectedId(e.target.checked ? r.id : null)}
-            aria-label={`${r.name} 선택`}
-            title={r.canEdit ? undefined : "담당자만 선택할 수 있습니다"}
-            className="size-4 cursor-pointer align-middle accent-brand disabled:cursor-not-allowed disabled:opacity-30"
+            disabledReason="담당자만 선택할 수 있습니다"
+            onChange={(on) => setSelectedId(on ? r.id : null)}
           />
         );
       },
@@ -189,19 +188,17 @@ export function CommitteesTable({
           { columnId: "status", label: "상태", options: STATUS_OPTIONS },
         ]}
         isRowSelected={(r) => r.id === selectedId}
-        toolbar={
-          <>
-            <SelectionActions
-              selected={selected}
-              isAdmin={isAdmin}
-              onEdit={setEditing}
-              onToggle={setToggling}
-              onApprove={setApproving}
-              onDelete={setDeleting}
-            />
-            <Button onClick={() => setEditing("new")}>위원회 등록</Button>
-          </>
+        actionBar={
+          <SelectionActions
+            selected={selected}
+            isAdmin={isAdmin}
+            onEdit={setEditing}
+            onToggle={setToggling}
+            onApprove={setApproving}
+            onDelete={setDeleting}
+          />
         }
+        toolbar={<Button onClick={() => setEditing("new")}>위원회 등록</Button>}
       />
 
       <CommFormDialog
@@ -310,44 +307,40 @@ function SelectionActions({
   const active = selected?.active ?? true;
   const deleteBlocked = selected !== null && !selected.canDelete;
   return (
-    <div className="flex items-center gap-1.5 border-r border-border pr-2" role="group" aria-label="선택한 위원회 작업">
-      <span className="mr-1 max-w-40 truncate text-[13px] text-muted-foreground" aria-live="polite">
-        {selected ? selected.name : "위원회를 선택하세요"}
-      </span>
+    <SelectionBar
+      selectedLabel={selected?.name ?? null}
+      placeholder="작업할 위원회를 왼쪽 체크박스로 선택하세요"
+      ariaLabel="선택한 위원회 작업"
+    >
       {isAdmin && selected?.status === "PENDING" && (
-        <Button onClick={() => onApprove(selected)}>
+        <Button size="sm" onClick={() => onApprove(selected)}>
           <Check aria-hidden /> 승인
         </Button>
       )}
-      <Button variant="outline" disabled={none} onClick={() => selected && onEdit(selected)}>
+      <Button size="sm" variant="outline" disabled={none} onClick={() => selected && onEdit(selected)}>
         <Pencil aria-hidden /> 수정
       </Button>
       <Button
+        size="sm"
         variant="outline"
         disabled={none}
         onClick={() => selected && onToggle(selected)}
-        className={cn(
-          "w-[6.5rem]",
-          !none &&
-            (active
-              ? "text-destructive hover:border-destructive/30 hover:bg-danger-soft hover:text-destructive"
-              : "text-success hover:border-success/30 hover:bg-success-soft hover:text-success"),
-        )}
+        className={cn("w-[6.5rem]", !none && (active ? DANGER_BUTTON : SUCCESS_BUTTON))}
       >
         {active ? <Ban aria-hidden /> : <RotateCcw aria-hidden />}
         {active ? "비활성화" : "활성화"}
       </Button>
-      {/* 눌리지 않는 버튼은 마우스를 올려도 안내가 안 떠서 바깥 칸에 안내를 단다 */}
-      <span title={deleteBlocked ? "위촉 기록(해촉 포함)이 있어 지울 수 없습니다. 위원 명부에서 위촉 건을 먼저 삭제하세요." : undefined}>
+      <WithReason reason={deleteBlocked ? "위촉 기록(해촉 포함)이 있어 지울 수 없습니다. 위원 명부에서 위촉 건을 먼저 삭제하세요." : null}>
         <Button
+          size="sm"
           variant="outline"
           disabled={none || deleteBlocked}
           onClick={() => selected && onDelete(selected)}
-          className={cn(!none && !deleteBlocked && "text-destructive hover:border-destructive/30 hover:bg-danger-soft hover:text-destructive")}
+          className={cn(!none && !deleteBlocked && DANGER_BUTTON)}
         >
           <Trash2 aria-hidden /> 삭제
         </Button>
-      </span>
-    </div>
+      </WithReason>
+    </SelectionBar>
   );
 }

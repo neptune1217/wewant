@@ -66,6 +66,7 @@ export function DataTable<TData extends RowData>({
   searchable = true,
   showCount = true,
   isRowSelected,
+  actionBar,
 }: {
   columns: DataColumn<TData>[];
   data: TData[];
@@ -82,6 +83,8 @@ export function DataTable<TData extends RowData>({
   showCount?: boolean;
   /** 선택된 행 강조 (체크박스로 고르는 표) */
   isRowSelected?: (row: TData) => boolean;
+  /** 조회 조건 아래·표 위에 한 줄로 두는 작업 버튼 (체크박스로 고른 행에 동작) */
+  actionBar?: ReactNode;
 }) {
   const tableId = useId();
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -181,6 +184,8 @@ export function DataTable<TData extends RowData>({
         )}
         {toolbar && <div className="ml-auto flex gap-2">{toolbar}</div>}
       </div>
+
+      {actionBar}
 
       <div className="overflow-hidden rounded-lg border border-border bg-card">
         <div className="max-h-[70vh] overflow-auto">

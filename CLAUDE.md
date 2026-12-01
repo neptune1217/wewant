@@ -154,7 +154,8 @@
 - 화면 틀: `src/app/(main)/layout.tsx` = 사이드바(`components/layout/app-sidebar.tsx`, 메뉴는 `nav-items.ts`) + 상단 바(`top-bar.tsx`: 위치 표시·Ctrl+K·알림·사용자 메뉴) + 본문. 새 화면을 만들면 `nav-items.ts`에 메뉴를 추가한다
 - 화면 맨 위는 `PageHeader`(제목 24px), 묶음은 `Panel` 또는 `rounded-lg border border-border bg-card`, 빈 상태는 `EmptyState` (`components/page-header.tsx`, `empty-state.tsx`)
 - 동적 화면(위원회 상세 등)은 `<PageCrumbs items=[...] />`로 위치 표시를 정한다
-- 표의 행 작업이 3개 이상이면 `⋯` 드롭다운 메뉴로 모은다(위원 명부·사용자 관리). 되돌리기 어려운 작업(해촉·비활성화)은 메뉴 맨 아래 빨간 글자
+- 표의 행 작업이 3개 이상이면 `⋯` 드롭다운 메뉴로 모은다(사용자 관리). 되돌리기 어려운 작업(해촉·비활성화)은 메뉴 맨 아래 빨간 글자
+- **위원회 목록·위원 명부는 행 버튼 대신 체크박스 선택 + 표 위 작업 줄**: `RowCheckbox`·`SelectionBar`·`WithReason`(`row-actions.tsx`), `DataTable`의 `actionBar`·`isRowSelected`. 한 번에 하나만 고르고, 할 수 없는 작업은 흐리게 두고 마우스를 올리면 이유를 보여 준다. 명부는 재임 상태가 바뀌면(해촉·연임 등) 선택을 푼다
 - 표에 바로 보이는 행 작업 버튼은 `components/data-table/row-actions.tsx`(`EditButton`·`ActiveToggleButton`·`RowActions`)를 쓴다 — 테두리+아이콘, 폭 고정(행마다 줄 맞춤), 비활성화 빨강·활성화 초록. 열 id를 `"actions"`로 두면 표가 가로로 밀려도 오른쪽 끝에 붙어 있다
 - 통합 검색 서버 동작은 `src/app/(main)/search-actions.ts`(위원회 이름만). 위원 검색은 위원 조회 화면으로 보낸다
 - 대비: 본문·보조 글자 AA(4.5:1), 입력칸 테두리 3:1 이상으로 맞춰 두었다. 색을 바꾸면 다시 계산한다
@@ -165,4 +166,3 @@
 - 글자로 찾아 고르는 선택칸은 `components/form/combo-field.tsx`(포함 검색). 필수 칸은 `FormField`에 `required`(빨간 *)
 - 삭제(잘못 입력): `deleteAppoint`(appoint-actions.ts), `deleteComm`(committees/actions.ts), 규칙 `rules/delete-rules.ts`
 - 삭제 확인은 `components/form/delete-choice-dialog.tsx`(2단계): 먼저 잘못 입력인지 해촉·폐지인지 묻고(후자는 해촉·비활성화 창으로), 잘못 입력이면 복구 불가 경고 후 삭제. 버튼 이름은 그냥 "삭제"
-- 위원회 목록은 행 버튼 대신 **체크박스로 하나 고르고 목록 위 버튼**(승인·수정·비활성화/활성화·삭제)으로 처리한다. 편집 권한이 없는 위원회는 체크박스가 꺼져 있다. 선택 행 강조는 `DataTable`의 `isRowSelected`

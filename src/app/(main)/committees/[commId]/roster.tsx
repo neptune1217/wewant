@@ -1,18 +1,12 @@
 "use client";
 
 /** 위원 명부 — 재임/해촉, 소속직위, 위원회 내 직위, 위촉유형·구분, 위촉일, 만료 예정일, D-day, 연임횟수 */
-import { Archive, ArrowRightLeft, Briefcase, MoreHorizontal, RefreshCw, Trash2, UserMinus, UserPen } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Archive, ArrowRightLeft, Briefcase, RefreshCw, Trash2, UserMinus, UserPen } from "lucide-react";
 import { useState } from "react";
 import { DupWarningIcon, type DupWarningInfo } from "@/components/dup-warning-icon";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn } from "@/components/data-table/data-table-features";
+import { DANGER_BUTTON, RowCheckbox, SelectionBar, WithReason } from "@/components/data-table/row-actions";
 import { DeleteChoiceDialog } from "@/components/form/delete-choice-dialog";
 import { FormDialog } from "@/components/form/form-dialog";
 import { FormField, SelectField } from "@/components/form/form-field";
@@ -104,8 +98,34 @@ export function Roster({
 }) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const close = (o: boolean) => !o && setDialog(null);
+  /**
+   * 체크박스로 고른 위촉 건 (한 번에 하나) — 명부 위 버튼이 이 건에 동작한다.
+   * 해촉·연임·직위변경으로 재임 상태가 바뀌거나 건이 지워지면 선택을 푼다(다른 건이 된 것이므로).
+   */
+  const [picked, setPicked] = useState<{ id: string; active: boolean } | null>(null);
+  const selected = rows.find((r) => r.appointId === picked?.id && r.active === picked.active) ?? null;
 
   const columns: DataColumn<RosterRow>[] = [
+    ...(canEdit
+      ? [
+          {
+            id: "select",
+            header: () => <span className="sr-only">선택</span>,
+            enableSorting: false,
+            enableGlobalFilter: false,
+            cell: ({ row }) => {
+              const r = row.original;
+              return (
+                <RowCheckbox
+                  label={r.name}
+                  checked={selected?.appointId === r.appointId}
+                  onChange={(on) => setPicked(on ? { id: r.appointId, active: r.active } : null)}
+                />
+              );
+            },
+          } satisfies DataColumn<RosterRow>,
+        ]
+      : []),
     {
       accessorKey: "name",
       header: "성명",
@@ -169,62 +189,6 @@ export function Roster({
           </Badge>
         ),
     },
-    ...(canEdit
-      ? [
-          {
-            id: "actions",
-            header: "",
-            enableSorting: false,
-            cell: ({ row }) => {
-              const r = row.original;
-              return (
-                <div className="flex justify-end">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button size="icon-sm" variant="outline" aria-label={`${r.name} 작업 메뉴`}>
-                        <MoreHorizontal aria-hidden />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-44">
-                      {r.active && (
-                        <>
-                          {r.type === "APPOINTED" && r.expireDue && (
-                            <DropdownMenuItem onSelect={() => setDialog({ kind: "reappoint", row: r })}>
-                              <RefreshCw aria-hidden /> 연임
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuItem onSelect={() => setDialog({ kind: "appos", row: r })}>
-                            <ArrowRightLeft aria-hidden /> 직위 변경
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setDialog({ kind: "pos", row: r })}>
-                            <Briefcase aria-hidden /> 소속직위 변경
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                      {r.personEdit && (
-                        <DropdownMenuItem onSelect={() => setDialog({ kind: "person", row: r })}>
-                          <UserPen aria-hidden /> 인물 수정
-                        </DropdownMenuItem>
-                      )}
-                      {(r.active || r.canDelete) && <DropdownMenuSeparator />}
-                      {r.active && (
-                        <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: "dismiss", row: r })}>
-                          <UserMinus aria-hidden /> 해촉
-                        </DropdownMenuItem>
-                      )}
-                      {r.canDelete && (
-                        <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: "delete", row: r })}>
-                          <Trash2 aria-hidden /> 삭제
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              );
-            },
-          } satisfies DataColumn<RosterRow>,
-        ]
-      : []),
   ];
 
   return (
@@ -245,6 +209,8 @@ export function Roster({
           },
         ]}
         emptyMessage="위원이 없습니다."
+        isRowSelected={(r) => r.appointId === selected?.appointId}
+        actionBar={canEdit ? <RosterActions selected={selected} onOpen={(kind, row) => setDialog({ kind, row })} /> : undefined}
         toolbar={
           canEdit && options?.commActive ? (
             <Button onClick={() => setDialog({ kind: "new" })}>신규 위촉</Button>
@@ -274,6 +240,62 @@ export function Roster({
         </>
       )}
     </>
+  );
+}
+
+type RowDialogKind = "dismiss" | "reappoint" | "appos" | "pos" | "person" | "delete";
+
+/**
+ * 명부 위 작업 버튼 — 체크박스로 고른 위촉 건에 동작한다.
+ * 고른 건이 없거나 그 건에 할 수 없는 작업이면 흐리게 두고, 마우스를 올리면 이유를 알려 준다.
+ */
+function RosterActions({
+  selected: r,
+  onOpen,
+}: {
+  selected: RosterRow | null;
+  onOpen: (kind: RowDialogKind, row: RosterRow) => void;
+}) {
+  const ended = r && !r.active ? "이미 해촉된 건입니다" : null;
+  const reasons: Record<RowDialogKind, string | null> = {
+    reappoint:
+      ended ?? (r && r.type !== "APPOINTED" ? "당연직은 연임하지 않습니다" : r && !r.expireDue ? "만료 예정일이 없습니다" : null),
+    appos: ended,
+    pos: ended,
+    person: r && !r.personEdit ? "다른 담당자 위원회에도 위촉된 인물이라 수정할 수 없습니다" : null,
+    dismiss: ended,
+    delete: r && !r.canDelete ? "가장 최근 위촉 건만 지울 수 있습니다" : null,
+  };
+  const btn = (kind: RowDialogKind, icon: React.ReactNode, label: string, danger = false) => {
+    const blocked = r === null || reasons[kind] !== null;
+    return (
+      <WithReason reason={r ? reasons[kind] : null}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={blocked}
+          onClick={() => r && onOpen(kind, r)}
+          className={cn(danger && !blocked && DANGER_BUTTON)}
+        >
+          {icon} {label}
+        </Button>
+      </WithReason>
+    );
+  };
+  return (
+    <SelectionBar
+      selectedLabel={r ? `${r.name} (${r.apposName}, ${r.start} 위촉${r.active ? "" : " · 해촉"})` : null}
+      placeholder="작업할 위원을 왼쪽 체크박스로 선택하세요"
+      ariaLabel="선택한 위원 작업"
+    >
+      {btn("reappoint", <RefreshCw aria-hidden />, "연임")}
+      {btn("appos", <ArrowRightLeft aria-hidden />, "직위 변경")}
+      {btn("pos", <Briefcase aria-hidden />, "소속직위 변경")}
+      {btn("person", <UserPen aria-hidden />, "인물 수정")}
+      <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+      {btn("dismiss", <UserMinus aria-hidden />, "해촉", true)}
+      {btn("delete", <Trash2 aria-hidden />, "삭제", true)}
+    </SelectionBar>
   );
 }
 
