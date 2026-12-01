@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Eye, Info } from "lucide-react";
+import { Eye, Hash, Info, Search, TriangleAlert } from "lucide-react";
 import { AccessStatusBadge } from "@/components/access-status-badge";
 import { DupWarningIcon } from "@/components/dup-warning-icon";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -94,10 +94,12 @@ export default async function DuplicatesPage({ searchParams }: PageProps<"/commi
     <section className="flex flex-col gap-5">
       <PageHeader
         title="중복위촉 조회"
-        description={`위촉직 건수는 운영 중(승인된 활성) 위원회에서 지금 재임 중인 위촉직만 셉니다. 당연직은 세지 않습니다. ${DUP_WARN_THRESHOLD}개 이상이면 경고 아이콘이 붙습니다(조례상 3개까지가 원칙, 입력은 막지 않음).`}
+        description="한 사람이 지금 몇 개 위원회에 위촉되어 있는지 확인합니다."
       />
 
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-5">
+      {/* 조회 칸과 안내를 한 상자에 — 안내는 짧은 세 줄로 */}
+      <form method="get" className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
+        <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="dup-name">성명</Label>
           <Input
@@ -117,14 +119,30 @@ export default async function DuplicatesPage({ searchParams }: PageProps<"/commi
         </div>
         <Button type="submit">조회</Button>
         {birthError && <p className="text-sm text-destructive">생년월일이 올바른 날짜가 아닙니다.</p>}
+        </div>
+        <ul className="flex flex-col gap-1 border-t border-border pt-3 text-[13px] text-muted-foreground">
+          <li className="flex gap-2">
+            <Search className="mt-0.5 size-3.5 shrink-0 text-brand" aria-hidden />
+            <span>
+              성명은 <b className="text-foreground">정확히</b> 입력 · 동명이인은 생년월일로 구분
+            </span>
+          </li>
+          <li className="flex gap-2">
+            <Hash className="mt-0.5 size-3.5 shrink-0 text-brand" aria-hidden />
+            <span>
+              건수는 <b className="text-foreground">운영 중 위원회의 위촉직</b>만 셈 · 당연직 제외
+            </span>
+          </li>
+          <li className="flex gap-2">
+            <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+            <span>
+              <b className="text-foreground">{DUP_WARN_THRESHOLD}개 이상</b>이면 경고 (조례상 3개까지)
+            </span>
+          </li>
+        </ul>
       </form>
 
-      {!searched ? (
-        <p className="text-sm text-muted-foreground">
-          성명을 <b>정확히</b> 입력하고 조회하세요(일부 글자만으로는 찾지 않습니다). 생년월일을 함께 넣으면 동명이인을 좁힐 수
-          있습니다.
-        </p>
-      ) : people.length === 0 ? (
+      {!searched ? null : people.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           &lsquo;{name}&rsquo;(으)로 등록된 인물이 없습니다. 성명을 띄어쓰기까지 정확히 입력했는지 확인하세요.
         </p>
