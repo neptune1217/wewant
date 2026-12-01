@@ -18,13 +18,14 @@ export type StatsMember = {
   birthDate: Date;
 };
 
+/** 연령대 (2026-12-01 변경: 20대~70대 이상). 20세 미만은 드물어 20대에 넣는다 */
 export const AGE_BANDS = [
-  { key: "U30", label: "30세 미만" },
+  { key: "A20", label: "20대" },
   { key: "A30", label: "30대" },
   { key: "A40", label: "40대" },
   { key: "A50", label: "50대" },
   { key: "A60", label: "60대" },
-  { key: "O70", label: "70세 이상" },
+  { key: "A70", label: "70대 이상" },
 ] as const;
 export type AgeBandKey = (typeof AGE_BANDS)[number]["key"];
 
@@ -39,12 +40,12 @@ export function ageOn(birth: Date, today: Date): number {
 }
 
 export function ageBand(age: number): AgeBandKey {
-  if (age < 30) return "U30";
+  if (age < 30) return "A20";
   if (age < 40) return "A30";
   if (age < 50) return "A40";
   if (age < 60) return "A50";
   if (age < 70) return "A60";
-  return "O70";
+  return "A70";
 }
 
 /** 주소의 dept 값 → 있는 부서코드면 그 값, 아니면 null(전체) */

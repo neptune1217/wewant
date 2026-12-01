@@ -34,17 +34,19 @@ describe("만 나이", () => {
 
 describe("연령대", () => {
   it("경계값", () => {
-    expect(ageBand(29)).toBe("U30");
+    expect(ageBand(19)).toBe("A20"); // 20세 미만(드묾)도 20대에 넣는다
+    expect(ageBand(20)).toBe("A20");
+    expect(ageBand(29)).toBe("A20");
     expect(ageBand(30)).toBe("A30");
     expect(ageBand(39)).toBe("A30");
     expect(ageBand(40)).toBe("A40");
     expect(ageBand(59)).toBe("A50");
     expect(ageBand(69)).toBe("A60");
-    expect(ageBand(70)).toBe("O70");
-    expect(ageBand(95)).toBe("O70");
+    expect(ageBand(70)).toBe("A70");
+    expect(ageBand(95)).toBe("A70");
   });
   it("6개 구간 순서", () => {
-    expect(AGE_BANDS.map((b) => b.label)).toEqual(["30세 미만", "30대", "40대", "50대", "60대", "70세 이상"]);
+    expect(AGE_BANDS.map((b) => b.label)).toEqual(["20대", "30대", "40대", "50대", "60대", "70대 이상"]);
   });
 });
 
@@ -108,7 +110,7 @@ describe("집계", () => {
     expect(counts(s.appointType)).toEqual({ EX_OFFICIO: 1, APPOINTED: 3 });
   });
   it("연령대: 빈 구간도 0으로 모두 나온다", () => {
-    expect(counts(s.ageBands)).toEqual({ U30: 1, A30: 0, A40: 0, A50: 0, A60: 2, O70: 1 });
+    expect(counts(s.ageBands)).toEqual({ A20: 1, A30: 0, A40: 0, A50: 0, A60: 2, A70: 1 });
   });
   it("분포 합계 = 위원 수", () => {
     for (const arr of [s.gender, s.publicType, s.appointType, s.ageBands]) {

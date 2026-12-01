@@ -2,8 +2,8 @@
 
 /**
  * 통계 차트 (Recharts).
- * - 성별·구분·위촉유형: 차트 아래에 같은 숫자의 표
- * - 연령대·단위별 막대: 막대 위에 숫자를 쓰고, 표는 화면 읽기 프로그램용으로만 둔다(화면에는 안 보임)
+ * - 성별·구분·위촉유형·연령대: 원형 차트 + 아래에 색 견본이 붙은 숫자 표(범례 겸)
+ * - 단위별 막대: 막대 위에 숫자를 쓰고, 표는 화면 읽기 프로그램용으로만 둔다(화면에는 안 보임)
  */
 import {
   Bar,
@@ -28,26 +28,14 @@ import type { UnitStat } from "@/lib/stats";
 const GENDER_COLORS = [COLORS.male, COLORS.female];
 const PUBLIC_COLORS = [COLORS.public, COLORS.private];
 const TYPE_COLORS = ["#2563eb", "#f59e0b"];
-const BAR_COLOR = "#2563eb";
+/** 연령대 6구간 — 나이 순서대로 연한 인디고 → 진한 인디고 */
+const AGE_COLORS = ["#b4aef0", "#8f88e6", "#6b62dc", "#4a3fc9", "#2c2199", "#110478"];
 
 const pct = (n: number, total: number) => (total === 0 ? 0 : Math.round((n / total) * 100));
 
-function NumbersTable({
-  title,
-  data,
-  total,
-  colors,
-  srOnly = false,
-}: {
-  title: string;
-  data: Bucket[];
-  total: number;
-  colors?: string[];
-  /** 화면에는 숨기고 화면 읽기 프로그램에만 */
-  srOnly?: boolean;
-}) {
+function NumbersTable({ title, data, total, colors }: { title: string; data: Bucket[]; total: number; colors?: string[] }) {
   return (
-    <table className={srOnly ? "sr-only" : "w-full text-sm"} data-stat={title}>
+    <table className="w-full text-sm" data-stat={title}>
       <caption className="sr-only">{title} 숫자</caption>
       <tbody>
         {data.map((b, i) => (
@@ -69,7 +57,7 @@ function NumbersTable({
   );
 }
 
-function PairChart({ title, data, total, colors }: { title: string; data: Bucket[]; total: number; colors: string[] }) {
+function DonutChart({ title, data, total, colors }: { title: string; data: Bucket[]; total: number; colors: string[] }) {
   return (
     <figure className="flex flex-col gap-2 rounded-lg border border-border bg-card p-5">
       <figcaption className="font-medium">{title}</figcaption>
@@ -97,27 +85,11 @@ function PairChart({ title, data, total, colors }: { title: string; data: Bucket
 export function StatsCharts({ stats }: { stats: StatsResult }) {
   const total = stats.memberCount;
   return (
-    <div className="grid gap-4 md:grid-cols-3">
-      <PairChart title="성별" data={stats.gender} total={total} colors={GENDER_COLORS} />
-      <PairChart title="구분(공무원·민간)" data={stats.publicType} total={total} colors={PUBLIC_COLORS} />
-      <PairChart title="위촉유형" data={stats.appointType} total={total} colors={TYPE_COLORS} />
-      <figure className="flex flex-col gap-2 rounded-lg border border-border bg-card p-5 md:col-span-3">
-        <figcaption className="font-medium">연령대 (오늘 기준 만 나이)</figcaption>
-        <div className="h-56" aria-hidden>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={stats.ageBands} margin={{ top: 20, right: 8, left: -16, bottom: 0 }}>
-              <CartesianGrid vertical={false} strokeOpacity={0.3} />
-              <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-              <Tooltip formatter={(v) => [`${v}명`, "위원"]} cursor={{ fillOpacity: 0.1 }} />
-              <Bar dataKey="count" fill={BAR_COLOR} radius={[4, 4, 0, 0]} isAnimationActive={false}>
-                <LabelList dataKey="count" position="top" fontSize={12} formatter={(v) => `${v}명`} />
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        <NumbersTable title="연령대" data={stats.ageBands} total={total} srOnly />
-      </figure>
+    <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <DonutChart title="성별" data={stats.gender} total={total} colors={GENDER_COLORS} />
+      <DonutChart title="구분(공무원·민간)" data={stats.publicType} total={total} colors={PUBLIC_COLORS} />
+      <DonutChart title="위촉유형" data={stats.appointType} total={total} colors={TYPE_COLORS} />
+      <DonutChart title="연령대 (오늘 기준 만 나이)" data={stats.ageBands} total={total} colors={AGE_COLORS} />
     </div>
   );
 }
