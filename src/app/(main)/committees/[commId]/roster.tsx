@@ -1,7 +1,7 @@
 "use client";
 
 /** 위원 명부 — 재임/해촉, 소속직위, 위원회 내 직위, 위촉유형·구분, 위촉일, 만료 예정일, D-day, 연임횟수 */
-import { ArrowRightLeft, Briefcase, MoreHorizontal, RefreshCw, Trash2, UserMinus, UserPen } from "lucide-react";
+import { Archive, ArrowRightLeft, Briefcase, MoreHorizontal, RefreshCw, Trash2, UserMinus, UserPen } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,7 +13,7 @@ import { useState } from "react";
 import { DupWarningIcon, type DupWarningInfo } from "@/components/dup-warning-icon";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn } from "@/components/data-table/data-table-features";
-import { ConfirmDialog } from "@/components/form/confirm-dialog";
+import { DeleteChoiceDialog } from "@/components/form/delete-choice-dialog";
 import { FormDialog } from "@/components/form/form-dialog";
 import { FormField, SelectField } from "@/components/form/form-field";
 import { Badge } from "@/components/ui/badge";
@@ -214,7 +214,7 @@ export function Roster({
                       )}
                       {r.canDelete && (
                         <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: "delete", row: r })}>
-                          <Trash2 aria-hidden /> 삭제(잘못 입력)
+                          <Trash2 aria-hidden /> 삭제
                         </DropdownMenuItem>
                       )}
                     </DropdownMenuContent>
@@ -264,7 +264,13 @@ export function Roster({
           )}
           {dialog && dialog.kind === "pos" && <AffiliationDialog row={dialog.row} onOpenChange={close} />}
           {dialog && dialog.kind === "person" && <PersonEditDialog row={dialog.row} onOpenChange={close} />}
-          {dialog && dialog.kind === "delete" && <DeleteAppointDialog row={dialog.row} onOpenChange={close} />}
+          {dialog && dialog.kind === "delete" && (
+            <DeleteAppointDialog
+              row={dialog.row}
+              onOpenChange={close}
+              onDismiss={() => setDialog({ kind: "dismiss", row: dialog.row })}
+            />
+          )}
         </>
       )}
     </>
@@ -410,30 +416,50 @@ function PersonEditDialog({ row, onOpenChange }: { row: RosterRow; onOpenChange:
   );
 }
 
-/** 삭제(잘못 입력) 확인 — 실제로 그만둔 경우는 해촉을 쓰도록 안내한다 */
-function DeleteAppointDialog({ row, onOpenChange }: { row: RosterRow; onOpenChange: (o: boolean) => void }) {
+/**
+ * 위촉 건 삭제 — 2단계 확인.
+ * 먼저 잘못 입력인지 해촉할 상황인지 묻고(해촉이면 해촉 창으로), 잘못 입력이면 복구 불가 경고 후 삭제.
+ */
+function DeleteAppointDialog({
+  row,
+  onOpenChange,
+  onDismiss,
+}: {
+  row: RosterRow;
+  onOpenChange: (o: boolean) => void;
+  onDismiss: () => void;
+}) {
   return (
-    <ConfirmDialog
+    <DeleteChoiceDialog
       open
       onOpenChange={onOpenChange}
-      title="위촉 건 삭제 (잘못 입력)"
-      description={
-        <div className="flex flex-col gap-2">
-          <p>
-            <b>{row.name}</b> 님의 {row.apposName} 위촉 건({row.start}, {row.kindLabel})을 <b>완전히 삭제</b>합니다.
-            삭제하면 되돌릴 수 없습니다(무엇을 지웠는지는 변경 이력에 남습니다).
-          </p>
-          {row.restoresPrev && (
-            <p>이 건을 만들기 전의 위촉 건이 다시 &lsquo;재임 중&rsquo;으로 돌아갑니다.</p>
-          )}
-          <p className="text-muted-foreground">
-            잘못 입력한 경우에만 삭제하세요. 실제로 위촉되었다가 그만둔 경우는 &lsquo;해촉&rsquo;으로 처리해야 기록이 남습니다.
-          </p>
-        </div>
+      title={`위원 삭제 — ${row.name}`}
+      target={
+        <>
+          <b>{row.name}</b> 님의 {row.apposName} 위촉 건 ({row.start}, {row.kindLabel})
+        </>
       }
-      confirmLabel="삭제"
-      destructive
+      wrongHint="입력 실수로 생긴 기록을 아예 없앱니다."
+      alternative={
+        row.active
+          ? {
+              label: "해촉하려고 합니다",
+              hint: "임기만료·사임·해임 등 실제로 그만둔 경우 (기록은 남습니다)",
+              icon: UserMinus,
+              onSelect: onDismiss,
+            }
+          : {
+              label: "실제로 있었던 기록입니다",
+              hint: "이미 해촉된 기록이므로 지우지 않고 그대로 둡니다",
+              icon: Archive,
+              onSelect: () => {},
+            }
+      }
+      warning={
+        row.restoresPrev ? <p>이 건을 만들기 전의 위촉 건이 다시 &lsquo;재임 중&rsquo;으로 돌아갑니다.</p> : undefined
+      }
       onConfirm={() => deleteAppoint(row.appointId)}
     />
   );
 }
+

@@ -23,7 +23,7 @@ export default async function CommitteesPage() {
   const user = await requireUser();
   const today = todayKST();
 
-  const [comms, myGrants, formOptions] = await Promise.all([
+  const [comms, myGrants, formOptions, appointTotals] = await Promise.all([
     prisma.tB_Comm.findMany({
       orderBy: { comm_id: "asc" },
       include: {
@@ -37,7 +37,10 @@ export default async function CommitteesPage() {
       select: { req_id: true, comm_id: true, req_user_id: true, req_status: true, req_at: true, view_until: true },
     }),
     loadCommFormOptions(user),
+    // 해촉 포함 위촉 기록 수 — 0이면 잘못 입력으로 삭제할 수 있다
+    prisma.tB_Appoint.groupBy({ by: ["comm_id"], _count: { _all: true } }),
   ]);
+  const appointTotalOf = new Map(appointTotals.map((g) => [g.comm_id, g._count._all]));
 
   const rows: CommRow[] = comms.map((c) => {
     const ref = { mngUserId: c.mng_user_id };
@@ -75,6 +78,7 @@ export default async function CommitteesPage() {
       accessKind: access?.kind ?? "NONE",
       accessUntil: access?.viewUntil ? formatDate(access.viewUntil) : null,
       canEdit,
+      canDelete: canEdit && (appointTotalOf.get(c.comm_id) ?? 0) === 0,
       edit,
       currentLabels: canEdit ? { dept: c.dept.dept_name, manager: c.mng_user.user_name } : undefined,
     };

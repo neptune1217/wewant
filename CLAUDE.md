@@ -164,3 +164,5 @@
 - 정원: `member_cap`(최대) + `member_cap_min`(범위일 때만). 표시·미달 판정은 `comm-rules.ts`의 `formatCapacity`·`isUnderCapacity`. 폼의 `cap_mode`는 저장하지 않는 칸
 - 글자로 찾아 고르는 선택칸은 `components/form/combo-field.tsx`(포함 검색). 필수 칸은 `FormField`에 `required`(빨간 *)
 - 삭제(잘못 입력): `deleteAppoint`(appoint-actions.ts), `deleteComm`(committees/actions.ts), 규칙 `rules/delete-rules.ts`
+- 삭제 확인은 `components/form/delete-choice-dialog.tsx`(2단계): 먼저 잘못 입력인지 해촉·폐지인지 묻고(후자는 해촉·비활성화 창으로), 잘못 입력이면 복구 불가 경고 후 삭제. 버튼 이름은 그냥 "삭제"
+- 위원회 목록은 행 버튼 대신 **체크박스로 하나 고르고 목록 위 버튼**(승인·수정·비활성화/활성화·삭제)으로 처리한다. 편집 권한이 없는 위원회는 체크박스가 꺼져 있다. 선택 행 강조는 `DataTable`의 `isRowSelected`

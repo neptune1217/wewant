@@ -65,6 +65,7 @@ export function DataTable<TData extends RowData>({
   hiddenColumns = [],
   searchable = true,
   showCount = true,
+  isRowSelected,
 }: {
   columns: DataColumn<TData>[];
   data: TData[];
@@ -79,6 +80,8 @@ export function DataTable<TData extends RowData>({
   searchable?: boolean;
   /** 표 위 건수 표시 (화면이 따로 건수를 보여 주면 false) */
   showCount?: boolean;
+  /** 선택된 행 강조 (체크박스로 고르는 표) */
+  isRowSelected?: (row: TData) => boolean;
 }) {
   const tableId = useId();
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -231,7 +234,7 @@ export function DataTable<TData extends RowData>({
                 </TableRow>
               ) : (
                 rows.map((row) => (
-                  <TableRow key={row.id}>
+                  <TableRow key={row.id} data-state={isRowSelected?.(row.original) ? "selected" : undefined}>
                     {row.getVisibleCells().map((cell) => (
                       <TableCell key={cell.id} className={cn(cell.column.id === ACTIONS_COLUMN && STICKY_CELL)}>
                         <table.FlexRender cell={cell} />

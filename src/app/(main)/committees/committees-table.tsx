@@ -1,18 +1,18 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Archive, Ban, Check, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AccessStatusBadge } from "@/components/access-status-badge";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn } from "@/components/data-table/data-table-features";
-import { ActiveToggleButton, EditButton, RowActions } from "@/components/data-table/row-actions";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
+import { DeleteChoiceDialog } from "@/components/form/delete-choice-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AccessStatusKind } from "@/lib/rules/access-rules";
 import { cn } from "@/lib/utils";
-import { approveComm, setCommActive } from "./actions";
+import { approveComm, deleteComm, setCommActive } from "./actions";
 import { CommFormDialog, type CommEditPayload, type CommFormOptions, type Option } from "./comm-form";
 import { CommStatusBadge } from "./comm-status-badge";
 
@@ -41,6 +41,8 @@ export type CommRow = {
   accessKind: AccessStatusKind;
   accessUntil: string | null;
   canEdit: boolean;
+  /** 위촉 기록(해촉 포함)이 없어 잘못 입력으로 삭제할 수 있다 (편집 권한이 있을 때만 true) */
+  canDelete: boolean;
   edit?: CommEditPayload;
   currentLabels?: { dept?: string; manager?: string };
 };
@@ -62,11 +64,35 @@ export function CommitteesTable({
   deptFilterOptions: Option[];
   formOptions: CommFormOptions;
 }) {
+  /** 체크박스로 고른 위원회 (한 번에 하나) — 목록 위 버튼이 이 위원회에 동작한다 */
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = rows.find((r) => r.id === selectedId && r.canEdit) ?? null;
   const [editing, setEditing] = useState<CommRow | "new" | null>(null);
   const [toggling, setToggling] = useState<CommRow | null>(null);
   const [approving, setApproving] = useState<CommRow | null>(null);
+  const [deleting, setDeleting] = useState<CommRow | null>(null);
 
   const columns: DataColumn<CommRow>[] = [
+    {
+      id: "select",
+      header: () => <span className="sr-only">선택</span>,
+      enableSorting: false,
+      enableGlobalFilter: false,
+      cell: ({ row }) => {
+        const r = row.original;
+        return (
+          <input
+            type="checkbox"
+            checked={selectedId === r.id}
+            disabled={!r.canEdit}
+            onChange={(e) => setSelectedId(e.target.checked ? r.id : null)}
+            aria-label={`${r.name} 선택`}
+            title={r.canEdit ? undefined : "담당자만 선택할 수 있습니다"}
+            className="size-4 cursor-pointer align-middle accent-brand disabled:cursor-not-allowed disabled:opacity-30"
+          />
+        );
+      },
+    },
     {
       accessorKey: "name",
       header: "위원회명",
@@ -109,29 +135,6 @@ export function CommitteesTable({
       header: "상태",
       filterFn: "equalsString",
       cell: ({ row }) => <CommStatusBadge status={row.original.status} />,
-    },
-    {
-      id: "actions",
-      header: "",
-      enableSorting: false,
-      cell: ({ row }) => {
-        const r = row.original;
-        return (
-          <RowActions>
-            {isAdmin && r.status === "PENDING" && (
-              <Button size="sm" onClick={() => setApproving(r)} className="w-[4.5rem]">
-                <Check aria-hidden /> 승인
-              </Button>
-            )}
-            {r.canEdit && (
-              <>
-                <EditButton onClick={() => setEditing(r)} />
-                <ActiveToggleButton active={r.active} onClick={() => setToggling(r)} />
-              </>
-            )}
-          </RowActions>
-        );
-      },
     },
   ];
 
@@ -185,7 +188,20 @@ export function CommitteesTable({
           },
           { columnId: "status", label: "상태", options: STATUS_OPTIONS },
         ]}
-        toolbar={<Button onClick={() => setEditing("new")}>위원회 등록</Button>}
+        isRowSelected={(r) => r.id === selectedId}
+        toolbar={
+          <>
+            <SelectionActions
+              selected={selected}
+              isAdmin={isAdmin}
+              onEdit={setEditing}
+              onToggle={setToggling}
+              onApprove={setApproving}
+              onDelete={setDeleting}
+            />
+            <Button onClick={() => setEditing("new")}>위원회 등록</Button>
+          </>
+        }
       />
 
       <CommFormDialog
@@ -221,6 +237,37 @@ export function CommitteesTable({
         />
       )}
 
+      {deleting && (
+        <DeleteChoiceDialog
+          open
+          onOpenChange={(o) => !o && setDeleting(null)}
+          title={`위원회 삭제 — ${deleting.name}`}
+          target={
+            <>
+              <b>{deleting.name}</b> ({deleting.deptLabel})
+            </>
+          }
+          wrongHint="잘못 등록한 위원회를 아예 없앱니다."
+          alternative={
+            deleting.active
+              ? {
+                  label: "폐지된 위원회입니다",
+                  hint: "실제로 운영되다 없어진 경우 — 비활성화로 기록을 남깁니다",
+                  icon: Ban,
+                  onSelect: () => setToggling(deleting),
+                }
+              : {
+                  label: "실제로 있었던 위원회입니다",
+                  hint: "이미 비활성화되어 있으므로 지우지 않고 그대로 둡니다",
+                  icon: Archive,
+                  onSelect: () => {},
+                }
+          }
+          onConfirm={() => deleteComm(deleting.id)}
+          onSuccess={() => setSelectedId(null)}
+        />
+      )}
+
       {approving && (
         <ConfirmDialog
           open
@@ -237,5 +284,70 @@ export function CommitteesTable({
         />
       )}
     </>
+  );
+}
+
+/**
+ * 목록 위 작업 버튼 — 체크박스로 고른 위원회에 동작한다.
+ * 고른 위원회가 없으면 흐리게, 활성/비활성 버튼은 고른 위원회 상태에 따라 글자·색이 바뀐다.
+ */
+function SelectionActions({
+  selected,
+  isAdmin,
+  onEdit,
+  onToggle,
+  onApprove,
+  onDelete,
+}: {
+  selected: CommRow | null;
+  isAdmin: boolean;
+  onEdit: (r: CommRow) => void;
+  onToggle: (r: CommRow) => void;
+  onApprove: (r: CommRow) => void;
+  onDelete: (r: CommRow) => void;
+}) {
+  const none = selected === null;
+  const active = selected?.active ?? true;
+  const deleteBlocked = selected !== null && !selected.canDelete;
+  return (
+    <div className="flex items-center gap-1.5 border-r border-border pr-2" role="group" aria-label="선택한 위원회 작업">
+      <span className="mr-1 max-w-40 truncate text-[13px] text-muted-foreground" aria-live="polite">
+        {selected ? selected.name : "위원회를 선택하세요"}
+      </span>
+      {isAdmin && selected?.status === "PENDING" && (
+        <Button onClick={() => onApprove(selected)}>
+          <Check aria-hidden /> 승인
+        </Button>
+      )}
+      <Button variant="outline" disabled={none} onClick={() => selected && onEdit(selected)}>
+        <Pencil aria-hidden /> 수정
+      </Button>
+      <Button
+        variant="outline"
+        disabled={none}
+        onClick={() => selected && onToggle(selected)}
+        className={cn(
+          "w-[6.5rem]",
+          !none &&
+            (active
+              ? "text-destructive hover:border-destructive/30 hover:bg-danger-soft hover:text-destructive"
+              : "text-success hover:border-success/30 hover:bg-success-soft hover:text-success"),
+        )}
+      >
+        {active ? <Ban aria-hidden /> : <RotateCcw aria-hidden />}
+        {active ? "비활성화" : "활성화"}
+      </Button>
+      {/* 눌리지 않는 버튼은 마우스를 올려도 안내가 안 떠서 바깥 칸에 안내를 단다 */}
+      <span title={deleteBlocked ? "위촉 기록(해촉 포함)이 있어 지울 수 없습니다. 위원 명부에서 위촉 건을 먼저 삭제하세요." : undefined}>
+        <Button
+          variant="outline"
+          disabled={none || deleteBlocked}
+          onClick={() => selected && onDelete(selected)}
+          className={cn(!none && !deleteBlocked && "text-destructive hover:border-destructive/30 hover:bg-danger-soft hover:text-destructive")}
+        >
+          <Trash2 aria-hidden /> 삭제
+        </Button>
+      </span>
+    </div>
   );
 }
