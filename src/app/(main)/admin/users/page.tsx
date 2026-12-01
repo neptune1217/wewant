@@ -42,7 +42,7 @@ export default async function UsersPage() {
 
   const deptOptions = depts
     .map((d) => ({ value: d.dept_id, label: deptLabel(d) }))
-    .sort((a, b) => a.label.localeCompare(b.label, "ko"));
+    .sort((a, b) => a.value.localeCompare(b.value)); // 부서코드 순
   const authOptions = auths.map((a) => ({ value: a.auth_id, label: a.auth_name }));
 
   return (

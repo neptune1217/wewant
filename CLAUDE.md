@@ -154,9 +154,8 @@
 - 화면 틀: `src/app/(main)/layout.tsx` = 사이드바(`components/layout/app-sidebar.tsx`, 메뉴는 `nav-items.ts`) + 상단 바(`top-bar.tsx`: 위치 표시·Ctrl+K·알림·사용자 메뉴) + 본문. 새 화면을 만들면 `nav-items.ts`에 메뉴를 추가한다
 - 화면 맨 위는 `PageHeader`(제목 24px), 묶음은 `Panel` 또는 `rounded-lg border border-border bg-card`, 빈 상태는 `EmptyState` (`components/page-header.tsx`, `empty-state.tsx`)
 - 동적 화면(위원회 상세 등)은 `<PageCrumbs items=[...] />`로 위치 표시를 정한다
-- 표의 행 작업이 3개 이상이면 `⋯` 드롭다운 메뉴로 모은다(사용자 관리). 되돌리기 어려운 작업(해촉·비활성화)은 메뉴 맨 아래 빨간 글자
-- **위원회 목록·위원 명부는 행 버튼 대신 체크박스 선택 + 표 위 작업 줄**: `RowCheckbox`·`SelectionBar`·`WithReason`(`row-actions.tsx`), `DataTable`의 `actionBar`·`isRowSelected`. 한 번에 하나만 고르고, 할 수 없는 작업은 흐리게 두고 마우스를 올리면 이유를 보여 준다. 명부는 재임 상태가 바뀌면(해촉·연임 등) 선택을 푼다
-- 표에 바로 보이는 행 작업 버튼은 `components/data-table/row-actions.tsx`(`EditButton`·`ActiveToggleButton`·`RowActions`)를 쓴다 — 테두리+아이콘, 폭 고정(행마다 줄 맞춤), 비활성화 빨강·활성화 초록. 열 id를 `"actions"`로 두면 표가 가로로 밀려도 오른쪽 끝에 붙어 있다
+- **목록 표의 행 작업은 모두 체크박스 선택 + 표 위 작업 줄**(위원회·위원 명부·부서·직위명·사용자). 행마다 버튼·⋯ 메뉴를 두지 않는다. 체크박스 열은 `useRowSelection`(`components/data-table/selection.tsx`, 위원 명부만 자체 처리), 작업 줄은 `SelectionBar`·`WithReason`·`ActiveToggleButton`(`row-actions.tsx`), 표에는 `DataTable`의 `actionBar`·`isRowSelected`. 한 번에 하나만 고르고, 할 수 없는 작업은 흐리게 두고 마우스를 올리면 이유를 보여 준다. 위험한 작업(비활성화·해촉·삭제)은 빨간 글자(`DANGER_BUTTON`), 다시 활성화는 초록
+- 부서(국소·부서)를 고르는 선택칸은 **부서코드 순**으로 정렬한다(가나다순 아님)
 - 통합 검색 서버 동작은 `src/app/(main)/search-actions.ts`(위원회 이름만). 위원 검색은 위원 조회 화면으로 보낸다
 - 대비: 본문·보조 글자 AA(4.5:1), 입력칸 테두리 3:1 이상으로 맞춰 두었다. 색을 바꾸면 다시 계산한다
 

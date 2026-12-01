@@ -1,9 +1,11 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn } from "@/components/data-table/data-table-features";
-import { ActiveToggleButton, EditButton, RowActions } from "@/components/data-table/row-actions";
+import { ActiveToggleButton, SelectionBar } from "@/components/data-table/row-actions";
+import { useRowSelection } from "@/components/data-table/selection";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { FormDialog } from "@/components/form/form-dialog";
 import { FormField, NONE, SelectField } from "@/components/form/form-field";
@@ -39,8 +41,10 @@ const TYPE_OPTIONS = [
 export function DeptsTable({ rows, guksoOptions }: { rows: DeptRow[]; guksoOptions: Option[] }) {
   const [editing, setEditing] = useState<DeptRow | "new" | null>(null);
   const [toggling, setToggling] = useState<DeptRow | null>(null);
+  const { selected, selectColumn, isRowSelected } = useRowSelection(rows, { getId: (r) => r.id, getLabel: (r) => r.name });
 
   const columns: DataColumn<DeptRow>[] = [
+    selectColumn,
     { accessorKey: "id", header: "코드" },
     {
       accessorKey: "name",
@@ -73,17 +77,6 @@ export function DeptsTable({ rows, guksoOptions }: { rows: DeptRow[]; guksoOptio
       filterFn: "equalsString",
       cell: ({ row }) => <StatusBadge active={row.original.active} />,
     },
-    {
-      id: "actions",
-      header: "",
-      enableSorting: false,
-      cell: ({ row }) => (
-        <RowActions>
-          <EditButton onClick={() => setEditing(row.original)} />
-          <ActiveToggleButton active={row.original.active} onClick={() => setToggling(row.original)} />
-        </RowActions>
-      ),
-    },
   ];
 
   const current = editing === "new" ? null : editing;
@@ -98,6 +91,23 @@ export function DeptsTable({ rows, guksoOptions }: { rows: DeptRow[]; guksoOptio
           { columnId: "type", label: "유형", options: TYPE_OPTIONS },
           { columnId: "activeValue", label: "상태", options: ACTIVE_FILTER_OPTIONS, defaultValue: "Y" },
         ]}
+        isRowSelected={isRowSelected}
+        actionBar={
+          <SelectionBar
+            selectedLabel={selected ? `${selected.name} (${selected.id})` : null}
+            placeholder="작업할 부서를 왼쪽 체크박스로 선택하세요"
+            ariaLabel="선택한 부서 작업"
+          >
+            <Button size="sm" variant="outline" disabled={!selected} onClick={() => selected && setEditing(selected)}>
+              <Pencil aria-hidden /> 수정
+            </Button>
+            <ActiveToggleButton
+              active={selected?.active ?? true}
+              disabled={!selected}
+              onClick={() => selected && setToggling(selected)}
+            />
+          </SelectionBar>
+        }
         toolbar={<Button onClick={() => setEditing("new")}>부서 등록</Button>}
       />
 

@@ -86,7 +86,7 @@ export default async function CommitteesPage() {
 
   const deptFilterOptions = [...new Map(rows.map((r) => [r.deptId, r.deptLabel])).entries()]
     .map(([value, label]) => ({ value, label }))
-    .sort((a, b) => a.label.localeCompare(b.label, "ko"));
+    .sort((a, b) => a.value.localeCompare(b.value)); // 부서코드 순
   const pendingCount = rows.filter((r) => r.status === "PENDING").length;
 
   return (

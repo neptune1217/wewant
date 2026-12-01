@@ -105,8 +105,14 @@ test("비밀번호 5번 연속 틀리면 잠김 → 맞는 비밀번호도 거�
   await admin.goto("/admin/users");
   const row = admin.getByRole("row").filter({ hasText: DEPT_C });
   await expect(row.getByText("잠김")).toBeVisible();
+  // 체크박스로 고르고 표 위 작업 줄의 "잠금 해제"
+  const unlockButton = admin.getByRole("group", { name: "선택한 사용자 작업" }).getByRole("button", { name: "잠금 해제" });
+  await expect(async () => {
+    await row.getByRole("checkbox").check();
+    await expect(unlockButton).toBeVisible({ timeout: 1_500 });
+  }).toPass({ timeout: 15_000 });
   const confirm = admin.getByRole("alertdialog");
-  await clickUntilVisible(row.getByRole("button", { name: "잠금 해제" }), confirm);
+  await clickUntilVisible(unlockButton, confirm);
   await confirm.getByRole("button", { name: "잠금 해제" }).click();
   await expect(row.getByText("잠김")).toHaveCount(0);
 

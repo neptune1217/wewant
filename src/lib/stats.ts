@@ -32,8 +32,7 @@ export async function loadStatsDepts(): Promise<{ depts: StatsDept[]; options: S
       value: r.dept_id,
       label: r.dept_type === "GUKSO" ? r.dept_name : r.parent ? `${r.parent.dept_name} > ${r.dept_name}` : r.dept_name,
       group: r.dept_type === "GUKSO" ? "국소" : "부서",
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label, "ko"));
+    })); // 부서코드 순 (조회 순서 그대로)
   return { depts, options, names: Object.fromEntries(rows.map((r) => [r.dept_id, r.dept_name])) };
 }
 

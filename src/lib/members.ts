@@ -68,7 +68,7 @@ export async function loadMemberRows(user: CurrentUser): Promise<{
   const commOptions = comms.map((c) => ({ value: c.comm_id, label: c.comm_name }));
   const deptOptions = [...new Map(comms.map((c) => [c.dept_id, c.dept.dept_name])).entries()]
     .map(([value, label]) => ({ value, label }))
-    .sort((a, b) => a.label.localeCompare(b.label, "ko"));
+    .sort((a, b) => a.value.localeCompare(b.value)); // 부서코드 순
   if (!commIds.length) return { rows: [], commOptions, deptOptions };
 
   const appoints = await prisma.tB_Appoint.findMany({

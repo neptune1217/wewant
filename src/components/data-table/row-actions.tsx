@@ -1,44 +1,34 @@
 "use client";
 
 /**
- * 목록 표 행 작업 버튼 (위원회·부서·직위명·사용자 표가 함께 쓴다).
- * 테두리 있는 작은 버튼 + 아이콘, 폭을 고정해 행마다 줄이 맞는다.
- * 비활성화는 빨간 글자, 다시 활성화는 초록 글자.
+ * 목록 표의 선택·작업 부품 (위원회·위원 명부·부서·직위명·사용자 표가 함께 쓴다).
+ * 체크박스로 행 하나를 고르고, 표 위 작업 줄(SelectionBar)의 버튼으로 처리한다.
  */
-import { Ban, Pencil, RotateCcw } from "lucide-react";
+import { Ban, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export function EditButton({ onClick }: { onClick: () => void }) {
-  return (
-    <Button size="sm" variant="outline" onClick={onClick} className="w-[4.5rem]">
-      <Pencil aria-hidden /> 수정
-    </Button>
-  );
-}
-
-export function ActiveToggleButton({ active, onClick }: { active: boolean; onClick: () => void }) {
+export function ActiveToggleButton({
+  active,
+  onClick,
+  disabled = false,
+}: {
+  active: boolean;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
   return (
     <Button
       size="sm"
       variant="outline"
       onClick={onClick}
-      className={cn(
-        "w-[6.5rem]",
-        active
-          ? DANGER_BUTTON
-          : SUCCESS_BUTTON,
-      )}
+      disabled={disabled}
+      className={cn("w-[6.5rem]", !disabled && (active ? DANGER_BUTTON : SUCCESS_BUTTON))}
     >
       {active ? <Ban aria-hidden /> : <RotateCcw aria-hidden />}
       {active ? "비활성화" : "활성화"}
     </Button>
   );
-}
-
-/** 행 작업 버튼 묶음 (오른쪽 정렬) */
-export function RowActions({ children }: { children: React.ReactNode }) {
-  return <div className="flex items-center justify-end gap-1.5">{children}</div>;
 }
 
 /** 목록에서 행 하나를 고르는 체크박스 (위원회 목록·위원 명부). 한 번에 하나만 고른다 */

@@ -1,19 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { KeyRound, LockOpen, MoreHorizontal, UserCheck, UserX } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { KeyRound, LockOpen, Pencil } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn } from "@/components/data-table/data-table-features";
-import { EditButton } from "@/components/data-table/row-actions";
+import { ActiveToggleButton, SelectionBar, WithReason } from "@/components/data-table/row-actions";
+import { useRowSelection } from "@/components/data-table/selection";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { FormDialog } from "@/components/form/form-dialog";
 import { FormField, SelectField } from "@/components/form/form-field";
@@ -72,8 +66,14 @@ export function UsersTable({
   const [resetting, setResetting] = useState<UserRow | null>(null);
   const [unlocking, setUnlocking] = useState<UserRow | null>(null);
   const [issued, setIssued] = useState<TempPasswordResult | null>(null);
+  const { selected: s, selectColumn, isRowSelected } = useRowSelection(rows, {
+    getId: (r) => r.id,
+    getLabel: (r) => r.name,
+  });
+  const notMe = s?.isMe ? "본인 계정은 여기서 바꿀 수 없습니다 (내 정보에서 비밀번호 변경)" : null;
 
   const columns: DataColumn<UserRow>[] = [
+    selectColumn,
     { accessorKey: "loginId", header: "아이디" },
     {
       accessorKey: "name",
@@ -111,52 +111,6 @@ export function UsersTable({
         </span>
       ),
     },
-    {
-      id: "actions",
-      header: "",
-      enableSorting: false,
-      cell: ({ row }) => {
-        const r = row.original;
-        return (
-          // 버튼 폭을 고정하고 ⋯ 자리를 늘 비워 두어 행마다 줄이 맞게 한다
-          <div className="flex items-center justify-end gap-1.5">
-            {r.locked && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setUnlocking(r)}
-                className="text-warning hover:border-warning/30 hover:bg-warning-soft hover:text-warning"
-              >
-                <LockOpen aria-hidden /> 잠금 해제
-              </Button>
-            )}
-            <EditButton onClick={() => setEditing(r)} />
-            {r.isMe ? (
-              <span className="size-8 shrink-0" aria-hidden />
-            ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="icon-sm" variant="outline" aria-label={`${r.name} 작업 메뉴`}>
-                    <MoreHorizontal aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-44">
-                  {r.active && (
-                    <DropdownMenuItem onSelect={() => setResetting(r)}>
-                      <KeyRound aria-hidden /> 비밀번호 초기화
-                    </DropdownMenuItem>
-                  )}
-                  {r.active && <DropdownMenuSeparator />}
-                  <DropdownMenuItem variant={r.active ? "destructive" : "default"} onSelect={() => setToggling(r)}>
-                    {r.active ? <UserX aria-hidden /> : <UserCheck aria-hidden />} {r.active ? "비활성화" : "활성화"}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </div>
-        );
-      },
-    },
   ];
 
   const current = editing === "new" ? null : editing;
@@ -171,6 +125,45 @@ export function UsersTable({
           { columnId: "authId", label: "권한", options: authOptions },
           { columnId: "activeValue", label: "상태", options: ACTIVE_FILTER_OPTIONS, defaultValue: "Y" },
         ]}
+        isRowSelected={isRowSelected}
+        actionBar={
+          <SelectionBar
+            selectedLabel={s ? `${s.name} (${s.loginId})` : null}
+            placeholder="작업할 사용자를 왼쪽 체크박스로 선택하세요"
+            ariaLabel="선택한 사용자 작업"
+          >
+            {s?.locked && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setUnlocking(s)}
+                className="text-warning hover:border-warning/30 hover:bg-warning-soft hover:text-warning"
+              >
+                <LockOpen aria-hidden /> 잠금 해제
+              </Button>
+            )}
+            <Button size="sm" variant="outline" disabled={!s} onClick={() => s && setEditing(s)}>
+              <Pencil aria-hidden /> 수정
+            </Button>
+            <WithReason reason={notMe ?? (s && !s.active ? "비활성 계정은 먼저 활성화하세요" : null)}>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!s || s.isMe || !s.active}
+                onClick={() => s && setResetting(s)}
+              >
+                <KeyRound aria-hidden /> 비밀번호 초기화
+              </Button>
+            </WithReason>
+            <WithReason reason={notMe}>
+              <ActiveToggleButton
+                active={s?.active ?? true}
+                disabled={!s || s.isMe}
+                onClick={() => s && setToggling(s)}
+              />
+            </WithReason>
+          </SelectionBar>
+        }
         toolbar={<Button onClick={() => setEditing("new")}>사용자 등록</Button>}
       />
 

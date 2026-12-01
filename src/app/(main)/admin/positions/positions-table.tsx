@@ -1,9 +1,11 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn } from "@/components/data-table/data-table-features";
-import { ActiveToggleButton, EditButton, RowActions } from "@/components/data-table/row-actions";
+import { ActiveToggleButton, SelectionBar } from "@/components/data-table/row-actions";
+import { useRowSelection } from "@/components/data-table/selection";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { FormDialog } from "@/components/form/form-dialog";
 import { FormField } from "@/components/form/form-field";
@@ -24,8 +26,10 @@ export type PositionRow = {
 export function PositionsTable({ rows }: { rows: PositionRow[] }) {
   const [editing, setEditing] = useState<PositionRow | "new" | null>(null);
   const [toggling, setToggling] = useState<PositionRow | null>(null);
+  const { selected, selectColumn, isRowSelected } = useRowSelection(rows, { getId: (r) => r.id, getLabel: (r) => r.name });
 
   const columns: DataColumn<PositionRow>[] = [
+    selectColumn,
     { accessorKey: "id", header: "코드" },
     { accessorKey: "name", header: "직위명" },
     { accessorKey: "useCount", header: "재임 중 사용", cell: ({ row }) => `${row.original.useCount}건` },
@@ -34,17 +38,6 @@ export function PositionsTable({ rows }: { rows: PositionRow[] }) {
       header: "상태",
       filterFn: "equalsString",
       cell: ({ row }) => <StatusBadge active={row.original.active} />,
-    },
-    {
-      id: "actions",
-      header: "",
-      enableSorting: false,
-      cell: ({ row }) => (
-        <RowActions>
-          <EditButton onClick={() => setEditing(row.original)} />
-          <ActiveToggleButton active={row.original.active} onClick={() => setToggling(row.original)} />
-        </RowActions>
-      ),
     },
   ];
 
@@ -59,6 +52,23 @@ export function PositionsTable({ rows }: { rows: PositionRow[] }) {
         filters={[
           { columnId: "activeValue", label: "상태", options: ACTIVE_FILTER_OPTIONS, defaultValue: "Y" },
         ]}
+        isRowSelected={isRowSelected}
+        actionBar={
+          <SelectionBar
+            selectedLabel={selected?.name ?? null}
+            placeholder="작업할 직위명을 왼쪽 체크박스로 선택하세요"
+            ariaLabel="선택한 직위명 작업"
+          >
+            <Button size="sm" variant="outline" disabled={!selected} onClick={() => selected && setEditing(selected)}>
+              <Pencil aria-hidden /> 수정
+            </Button>
+            <ActiveToggleButton
+              active={selected?.active ?? true}
+              disabled={!selected}
+              onClick={() => selected && setToggling(selected)}
+            />
+          </SelectionBar>
+        }
         toolbar={<Button onClick={() => setEditing("new")}>직위명 등록</Button>}
       />
 
