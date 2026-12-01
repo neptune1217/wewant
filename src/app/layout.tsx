@@ -14,7 +14,7 @@ const pretendard = localFont({
 
 export const metadata: Metadata = {
   title: "춘천시 위원회·위원 통합관리",
-  description: "춘천시 위원회와 위원 정보를 통합 관리하는 시스템 (프로토타입, 가상 데이터)",
+  description: "춘천시 위원회와 위원 정보를 통합 관리하는 시스템",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
