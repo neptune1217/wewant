@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn } from "@/components/data-table/data-table-features";
+import { ActiveToggleButton, EditButton, RowActions } from "@/components/data-table/row-actions";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { FormDialog } from "@/components/form/form-dialog";
 import { FormField } from "@/components/form/form-field";
@@ -39,14 +40,10 @@ export function PositionsTable({ rows }: { rows: PositionRow[] }) {
       header: "",
       enableSorting: false,
       cell: ({ row }) => (
-        <div className="flex justify-end gap-1">
-          <Button size="sm" variant="ghost" onClick={() => setEditing(row.original)}>
-            수정
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setToggling(row.original)}>
-            {row.original.active ? "비활성화" : "활성화"}
-          </Button>
-        </div>
+        <RowActions>
+          <EditButton onClick={() => setEditing(row.original)} />
+          <ActiveToggleButton active={row.original.active} onClick={() => setToggling(row.original)} />
+        </RowActions>
       ),
     },
   ];

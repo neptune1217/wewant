@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { KeyRound, MoreHorizontal, UserCheck, UserX } from "lucide-react";
+import { KeyRound, LockOpen, MoreHorizontal, UserCheck, UserX } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +13,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn } from "@/components/data-table/data-table-features";
+import { EditButton } from "@/components/data-table/row-actions";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { FormDialog } from "@/components/form/form-dialog";
 import { FormField, SelectField } from "@/components/form/form-field";
@@ -117,19 +118,25 @@ export function UsersTable({
       cell: ({ row }) => {
         const r = row.original;
         return (
-          <div className="flex items-center justify-end gap-1">
+          // 버튼 폭을 고정하고 ⋯ 자리를 늘 비워 두어 행마다 줄이 맞게 한다
+          <div className="flex items-center justify-end gap-1.5">
             {r.locked && (
-              <Button size="sm" variant="outline" onClick={() => setUnlocking(r)}>
-                잠금 해제
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setUnlocking(r)}
+                className="text-warning hover:border-warning/30 hover:bg-warning-soft hover:text-warning"
+              >
+                <LockOpen aria-hidden /> 잠금 해제
               </Button>
             )}
-            <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>
-              수정
-            </Button>
-            {!r.isMe && (
+            <EditButton onClick={() => setEditing(r)} />
+            {r.isMe ? (
+              <span className="size-8 shrink-0" aria-hidden />
+            ) : (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="icon-sm" variant="ghost" aria-label={`${r.name} 작업 메뉴`}>
+                  <Button size="icon-sm" variant="outline" aria-label={`${r.name} 작업 메뉴`}>
                     <MoreHorizontal aria-hidden />
                   </Button>
                 </DropdownMenuTrigger>

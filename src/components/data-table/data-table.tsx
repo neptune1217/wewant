@@ -5,6 +5,7 @@
  * 데이터는 서버 화면(page)이 권한 확인 후 읽어서 넘긴다. 이 부품은 화면 안에서만 거른다.
  */
 import { useId, useState, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import {
   useTable,
   type ColumnFiltersState,
@@ -44,6 +45,15 @@ export type SelectFilter = {
 
 export const ALL = "__all__";
 export const PAGE_SIZE = 50;
+
+/**
+ * 행 작업 열(id "actions")은 표가 화면보다 넓어 가로로 밀려도 오른쪽 끝에 붙어 있게 한다.
+ * 붙은 칸은 아래 내용이 비치지 않도록 바탕색을 채우고(행에 마우스를 올린 색 포함), 왼쪽에 옅은 그림자를 둔다.
+ */
+const ACTIONS_COLUMN = "actions";
+const STICKY_EDGE = "sticky right-0 shadow-[-10px_0_10px_-10px_rgb(23_21_50/0.18)]";
+const STICKY_HEAD = `${STICKY_EDGE} z-20 bg-[color-mix(in_srgb,var(--muted)_70%,var(--card))]`;
+const STICKY_CELL = `${STICKY_EDGE} z-[1] bg-card [tr:hover>&]:bg-[color-mix(in_srgb,var(--selected)_60%,var(--card))]`;
 
 export function DataTable<TData extends RowData>({
   columns,
@@ -181,7 +191,7 @@ export function DataTable<TData extends RowData>({
                     return (
                       <TableHead
                         key={header.id}
-                        className="whitespace-nowrap"
+                        className={cn("whitespace-nowrap", header.column.id === ACTIONS_COLUMN && STICKY_HEAD)}
                         aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
                       >
                         {header.isPlaceholder ? null : canSort ? (
@@ -223,7 +233,7 @@ export function DataTable<TData extends RowData>({
                 rows.map((row) => (
                   <TableRow key={row.id}>
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
+                      <TableCell key={cell.id} className={cn(cell.column.id === ACTIONS_COLUMN && STICKY_CELL)}>
                         <table.FlexRender cell={cell} />
                       </TableCell>
                     ))}

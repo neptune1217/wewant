@@ -1,10 +1,12 @@
 "use client";
 
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AccessStatusBadge } from "@/components/access-status-badge";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn } from "@/components/data-table/data-table-features";
+import { ActiveToggleButton, EditButton, RowActions } from "@/components/data-table/row-actions";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -115,23 +117,19 @@ export function CommitteesTable({
       cell: ({ row }) => {
         const r = row.original;
         return (
-          <div className="flex justify-end gap-1">
+          <RowActions>
             {isAdmin && r.status === "PENDING" && (
-              <Button size="sm" variant="outline" onClick={() => setApproving(r)}>
-                승인
+              <Button size="sm" onClick={() => setApproving(r)} className="w-[4.5rem]">
+                <Check aria-hidden /> 승인
               </Button>
             )}
             {r.canEdit && (
               <>
-                <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>
-                  수정
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setToggling(r)}>
-                  {r.active ? "비활성화" : "활성화"}
-                </Button>
+                <EditButton onClick={() => setEditing(r)} />
+                <ActiveToggleButton active={r.active} onClick={() => setToggling(r)} />
               </>
             )}
-          </div>
+          </RowActions>
         );
       },
     },

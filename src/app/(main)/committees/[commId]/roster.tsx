@@ -181,7 +181,7 @@ export function Roster({
                 <div className="flex justify-end">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button size="icon-sm" variant="ghost" aria-label={`${r.name} 작업 메뉴`}>
+                      <Button size="icon-sm" variant="outline" aria-label={`${r.name} 작업 메뉴`}>
                         <MoreHorizontal aria-hidden />
                       </Button>
                     </DropdownMenuTrigger>

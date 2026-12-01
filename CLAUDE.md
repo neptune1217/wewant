@@ -155,6 +155,7 @@
 - 화면 맨 위는 `PageHeader`(제목 24px), 묶음은 `Panel` 또는 `rounded-lg border border-border bg-card`, 빈 상태는 `EmptyState` (`components/page-header.tsx`, `empty-state.tsx`)
 - 동적 화면(위원회 상세 등)은 `<PageCrumbs items=[...] />`로 위치 표시를 정한다
 - 표의 행 작업이 3개 이상이면 `⋯` 드롭다운 메뉴로 모은다(위원 명부·사용자 관리). 되돌리기 어려운 작업(해촉·비활성화)은 메뉴 맨 아래 빨간 글자
+- 표에 바로 보이는 행 작업 버튼은 `components/data-table/row-actions.tsx`(`EditButton`·`ActiveToggleButton`·`RowActions`)를 쓴다 — 테두리+아이콘, 폭 고정(행마다 줄 맞춤), 비활성화 빨강·활성화 초록. 열 id를 `"actions"`로 두면 표가 가로로 밀려도 오른쪽 끝에 붙어 있다
 - 통합 검색 서버 동작은 `src/app/(main)/search-actions.ts`(위원회 이름만). 위원 검색은 위원 조회 화면으로 보낸다
 - 대비: 본문·보조 글자 AA(4.5:1), 입력칸 테두리 3:1 이상으로 맞춰 두었다. 색을 바꾸면 다시 계산한다
 
