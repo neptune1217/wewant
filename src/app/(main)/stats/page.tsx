@@ -71,7 +71,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
           </div>
         ))}
       </div>
-      {stats.units && <UnitChart title={`${unitKind} 위원회 수·위원 수`} unitLabel={unitKind === "국소별" ? "국소" : "부서"} data={stats.units} />}
+      {stats.units && <UnitChart unitKind={unitKind} unitLabel={unitKind === "국소별" ? "국소" : "부서"} data={stats.units} />}
       <StatsCharts stats={stats} />
     </section>
   );

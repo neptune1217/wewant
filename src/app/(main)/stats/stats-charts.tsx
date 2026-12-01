@@ -18,7 +18,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useState } from "react";
 import { COLORS } from "@/lib/chart-colors";
+import { cn } from "@/lib/utils";
 import type { Bucket, StatsResult } from "@/lib/rules/stats-rules";
 import type { UnitStat } from "@/lib/stats";
 
@@ -123,25 +125,66 @@ export function StatsCharts({ stats }: { stats: StatsResult }) {
 /** 막대 하나에 필요한 가로 폭(px) — 단위가 많으면 그래프를 넓혀 가로로 스크롤 */
 const UNIT_SLOT = 56;
 
+type UnitMetric = "comm" | "member";
+
+const METRICS: Record<UnitMetric, { label: string; key: "commCount" | "memberCount"; unit: string; color: string }> = {
+  comm: { label: "위원회 수", key: "commCount", unit: "개", color: COLORS.comm },
+  member: { label: "위원 수", key: "memberCount", unit: "명", color: COLORS.member },
+};
+
 /**
- * 단위별(국소별·부서별) 위원회 수와 위원 수.
- * 두 값의 크기 차이가 커서 위원회 수는 왼쪽 축, 위원 수는 오른쪽 축을 따로 쓴다.
+ * 위원회 수 ↔ 위원 수 토글 스위치.
+ * 손잡이가 좌우로 움직이며 그 안의 글자가 지금 보는 항목(위원회 수·위원 수)으로 바뀐다.
  */
-export function UnitChart({ title, unitLabel, data }: { title: string; unitLabel: string; data: UnitStat[] }) {
+function MetricToggle({ value, onChange }: { value: UnitMetric; onChange: (v: UnitMetric) => void }) {
+  const isMember = value === "member";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isMember}
+      aria-label={`그래프 항목 바꾸기 — 지금 ${METRICS[value].label}`}
+      onClick={() => onChange(isMember ? "comm" : "member")}
+      className="relative inline-grid h-9 w-48 shrink-0 cursor-pointer grid-cols-2 items-center rounded-full border border-border bg-muted p-1 text-[13px] font-medium text-muted-foreground transition-colors hover:border-brand-soft focus-visible:ring-3 focus-visible:ring-brand-accent/30 focus-visible:outline-none"
+    >
+      {/* 바탕 글자: 고를 수 있는 두 항목 */}
+      <span className="text-center" aria-hidden>
+        위원회 수
+      </span>
+      <span className="text-center" aria-hidden>
+        위원 수
+      </span>
+      {/* 손잡이: 좌우로 움직이며 글자가 바뀐다 */}
+      <span
+        aria-hidden
+        className={cn(
+          "absolute top-1 bottom-1 left-1 grid w-[calc(50%-0.25rem)] place-items-center rounded-full bg-brand text-white shadow-sm transition-transform duration-200 ease-out",
+          isMember && "translate-x-full",
+        )}
+      >
+        <span key={value} className="animate-in fade-in-0 duration-200">
+          {METRICS[value].label}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/**
+ * 단위별(국소별·부서별) 위원회 수 또는 위원 수.
+ * 두 값을 한꺼번에 그리면 어지러워서 토글 스위치로 하나씩 본다(연령대 그래프와 같은 모양).
+ */
+export function UnitChart({ unitKind, unitLabel, data }: { unitKind: string; unitLabel: string; data: UnitStat[] }) {
+  const [metric, setMetric] = useState<UnitMetric>("comm");
+  const m = METRICS[metric];
+  const title = `${unitKind} 위원회 수·위원 수`;
   return (
     <figure className="flex flex-col gap-2 rounded-lg border border-border bg-card p-5">
-      <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-medium">{title}</span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span>
-            <span className="mr-1 inline-block size-2.5 rounded-sm align-middle" style={{ background: COLORS.comm }} />
-            위원회 수(개) — 왼쪽 축
-          </span>
-          <span>
-            <span className="mr-1 inline-block size-2.5 rounded-sm align-middle" style={{ background: COLORS.member }} />
-            위원 수(명) — 오른쪽 축
-          </span>
+      <figcaption className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium">
+          {unitKind} {m.label}
         </span>
+        <MetricToggle value={metric} onChange={setMetric} />
       </figcaption>
       {data.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">하위 {unitLabel}가 없습니다.</p>
@@ -149,50 +192,13 @@ export function UnitChart({ title, unitLabel, data }: { title: string; unitLabel
         <div className="overflow-x-auto" aria-hidden>
           <div className="h-80" style={{ minWidth: data.length * UNIT_SLOT }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data} margin={{ top: 20, right: 4, left: 4, bottom: 8 }} barGap={2}>
+              <BarChart data={data} margin={{ top: 20, right: 8, left: -16, bottom: 8 }}>
                 <CartesianGrid vertical={false} strokeOpacity={0.3} />
                 <XAxis dataKey="label" interval={0} tick={{ fontSize: 12 }} angle={-30} textAnchor="end" height={64} />
-                <YAxis
-                  yAxisId="comm"
-                  orientation="left"
-                  allowDecimals={false}
-                  tick={{ fontSize: 12, fill: COLORS.comm }}
-                  stroke={COLORS.comm}
-                  width={36}
-                />
-                <YAxis
-                  yAxisId="member"
-                  orientation="right"
-                  allowDecimals={false}
-                  tick={{ fontSize: 12, fill: COLORS.member }}
-                  stroke={COLORS.member}
-                  width={40}
-                />
-                <Tooltip
-                  formatter={(v, name) => (name === "위원회 수" ? [`${v}개`, name] : [`${v}명`, name])}
-                  cursor={{ fillOpacity: 0.08 }}
-                />
-                <Bar
-                  yAxisId="comm"
-                  dataKey="commCount"
-                  name="위원회 수"
-                  fill={COLORS.comm}
-                  radius={[3, 3, 0, 0]}
-                  maxBarSize={28}
-                  isAnimationActive={false}
-                >
-                  <LabelList dataKey="commCount" position="top" fontSize={11} fill={COLORS.comm} />
-                </Bar>
-                <Bar
-                  yAxisId="member"
-                  dataKey="memberCount"
-                  name="위원 수"
-                  fill={COLORS.member}
-                  radius={[3, 3, 0, 0]}
-                  maxBarSize={28}
-                  isAnimationActive={false}
-                >
-                  <LabelList dataKey="memberCount" position="top" fontSize={11} fill={COLORS.member} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                <Tooltip formatter={(v) => [`${v}${m.unit}`, m.label]} cursor={{ fillOpacity: 0.08 }} />
+                <Bar dataKey={m.key} name={m.label} fill={m.color} radius={[4, 4, 0, 0]} maxBarSize={48} isAnimationActive={false}>
+                  <LabelList dataKey={m.key} position="top" fontSize={12} formatter={(v) => `${v}${m.unit}`} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
