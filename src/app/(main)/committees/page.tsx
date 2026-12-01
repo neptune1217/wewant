@@ -13,7 +13,7 @@ import type { CommEditPayload } from "./comm-form";
 import { deptLabel, loadCommFormOptions, toCommEditPayload } from "./comm-options";
 import { CommitteesTable, type CommRow } from "./committees-table";
 
-export const metadata: Metadata = { title: "위원회·위원 | 춘천시 위원회·위원 통합관리" };
+export const metadata: Metadata = { title: "위원회 | 춘천시 위원회·위원 통합관리" };
 
 /**
  * 위원회 목록 — 모든 사용자에게 기본 정보만 보여 준다.
@@ -88,7 +88,7 @@ export default async function CommitteesPage() {
   return (
     <section className="flex flex-col gap-5">
       <PageHeader
-        title="위원회·위원"
+        title="위원회"
         description={
           isAdmin(user)
             ? "모든 위원회를 관리할 수 있습니다."

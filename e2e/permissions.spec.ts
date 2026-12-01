@@ -121,7 +121,7 @@ test("비밀번호 5번 연속 틀리면 잠김 → 맞는 비밀번호도 거�
 test("30분 동안 쓰지 않으면 다음 화면에서 로그인 화면으로", async ({ browser }) => {
   const page = await loginAs(browser, DEPT_A);
   await page.goto("/committees");
-  await expect(page.getByRole("heading", { name: "위원회·위원" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "위원회", exact: true })).toBeVisible();
 
   // 이 브라우저의 세션 (쿠키 값 "토큰.서명"의 앞부분이 TB_Session.token)
   const cookie = (await page.context().cookies()).find((c) => c.name.endsWith("session_token"));
