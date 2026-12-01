@@ -11,6 +11,8 @@ import {
   CircleAlert,
   CircleUserRound,
   Clock,
+  Eye,
+  EyeOff,
   KeyRound,
   LogOut,
   Menu,
@@ -87,6 +89,8 @@ const KIND_ICON = {
   EXPIRY: Clock,
   OVERDUE: CircleAlert,
   ACCESS: ShieldCheck,
+  ACCESS_OK: Eye,
+  ACCESS_NO: EyeOff,
 } as const;
 const KIND_STYLE = {
   APPROVAL: "bg-selected text-brand",
@@ -94,6 +98,8 @@ const KIND_STYLE = {
   EXPIRY: "bg-warning-soft text-warning",
   OVERDUE: "bg-danger-soft text-destructive",
   ACCESS: "bg-info-soft text-brand-accent",
+  ACCESS_OK: "bg-success-soft text-success",
+  ACCESS_NO: "bg-muted text-muted-foreground",
 } as const;
 
 /** 알림 자동 갱신 간격 — 화면을 보고 있을 때만 */
@@ -160,7 +166,7 @@ function Notifications({ items: initialItems }: { items: NotificationItem[] }) {
       <PopoverContent align="end" className="w-80 gap-0 p-0">
         <div className="flex items-center justify-between border-b px-3.5 py-2.5">
           <p className="text-sm font-semibold">알림</p>
-          <span className="text-xs text-muted-foreground">승인·반려·열람 요청 · 임기만료 7일 이내</span>
+          <span className="text-xs text-muted-foreground">승인·반려·열람 요청과 결과 · 임기만료 7일 이내</span>
         </div>
         {count === 0 ? (
           <div className="flex flex-col items-center gap-1.5 px-4 py-8 text-center">

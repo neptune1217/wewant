@@ -56,8 +56,11 @@ test("부서B 열람 요청 → 부서A 승인 → 부서B는 읽기 전용(수�
   await dialog.getByRole("button", { name: "요청" }).click();
   await expect(b.getByText("열람 요청 대기").first()).toBeVisible();
 
-  // 부서A가 홈에서 7일로 승인
+  // 부서A가 홈에서 7일로 승인 (먼저 알림에 요청이 와 있는지)
   const a = await loginAs(browser, DEPT_A);
+  await a.getByRole("button", { name: /^알림 \d+건$/ }).click();
+  await expect(a.getByText("박자치 님의 열람 요청")).toBeVisible();
+  await a.keyboard.press("Escape");
   await expect(a.getByText("위원 중복 위촉 확인 (테스트)")).toBeVisible();
   const approve = a.getByRole("dialog");
   await clickUntilVisible(a.getByRole("button", { name: "승인", exact: true }), approve);
@@ -65,7 +68,10 @@ test("부서B 열람 요청 → 부서A 승인 → 부서B는 읽기 전용(수�
   await approve.getByRole("button", { name: "승인", exact: true }).click();
   await expect(a.getByText("처리할 요청이 없습니다.")).toBeVisible();
 
-  // 부서B: 이제 상세가 보이지만 읽기 전용
+  // 부서B: 알림에 승인 결과, 이제 상세가 보이지만 읽기 전용
+  await b.goto("/");
+  await b.getByRole("button", { name: /^알림 \d+건$/ }).click();
+  await expect(b.getByText("열람 요청 승인 — 주요업무평가위원회")).toBeVisible();
   await b.goto("/committees/c00002");
   await expect(b.getByText("읽기 전용 열람 중입니다")).toBeVisible();
   await expect(b.getByRole("heading", { name: "위원 명부" })).toBeVisible();

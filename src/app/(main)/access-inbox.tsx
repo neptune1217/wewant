@@ -36,7 +36,7 @@ export function AccessInbox({ inbox, mine }: { inbox: InboxRow[]; mine: MyReqRow
 
   return (
     <div className="grid items-stretch gap-6 md:grid-cols-2">
-      <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
+      <section id="access-inbox" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
         <h2 className="text-section-title">처리할 열람 요청 {inbox.length > 0 && `(${inbox.length}건)`}</h2>
         {inbox.length === 0 ? (
           <p className="text-sm text-muted-foreground">처리할 요청이 없습니다.</p>
@@ -65,7 +65,7 @@ export function AccessInbox({ inbox, mine }: { inbox: InboxRow[]; mine: MyReqRow
         )}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
+      <section id="my-requests" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
         <h2 className="text-section-title">내 열람 요청</h2>
         {mine.length === 0 ? (
           <p className="text-sm text-muted-foreground">보낸 요청이 없습니다. 다른 담당자의 위원회 상세 화면에서 요청할 수 있습니다.</p>

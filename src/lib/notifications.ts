@@ -1,16 +1,18 @@
 /**
  * 상단 바 알림 (서버 전용) — 7일 안에 임기가 끝나거나 이미 지난 위원, 내가 처리할 열람 요청,
- * (총괄만) 승인을 기다리는 위원회 등록, (담당자) 반려된 내 위원회 등록.
+ * (총괄만) 승인을 기다리는 위원회 등록, (담당자) 반려된 내 위원회 등록,
+ * (요청자) 내 열람 요청이 승인·거절된 지 7일 이내인 것.
  * 범위는 홈 화면과 같다: 임기만료는 부서 계정은 본인 담당 위원회, 총괄은 전체 / 열람 요청은 처리 권한이 있는 것만.
  */
 import "server-only";
 import { prisma } from "@/lib/db";
 import { isAdmin, todayKST, type CurrentUser } from "@/lib/permissions";
 import { expiryAlerts } from "@/lib/rules/dashboard-rules";
+import { formatDate } from "@/lib/rules/term";
 
 export type NotificationItem = {
   id: string;
-  kind: "APPROVAL" | "REJECTED" | "EXPIRY" | "OVERDUE" | "ACCESS";
+  kind: "APPROVAL" | "REJECTED" | "EXPIRY" | "OVERDUE" | "ACCESS" | "ACCESS_OK" | "ACCESS_NO";
   title: string;
   detail: string;
   href: string;
@@ -32,6 +34,9 @@ export async function loadPendingComms(user: CurrentUser) {
   });
 }
 
+/** 내 열람 요청이 승인·거절된 소식을 알림에 남겨 두는 기간 (일) */
+const DECISION_NOTICE_DAYS = 7;
+
 const ddayText = (d: number) => (d < 0 ? `만료 ${-d}일 지남` : d === 0 ? "오늘 만료" : `${d}일 남음`);
 
 /** 반려된 내 담당 위원회 (담당자가 고쳐 다시 요청하거나 삭제할 때까지). 홈 화면도 같은 조건을 쓴다 */
@@ -50,7 +55,7 @@ export async function loadMyRejectedComms(user: CurrentUser) {
 }
 
 export async function loadNotifications(user: CurrentUser): Promise<NotificationItem[]> {
-  const [pendingComms, rejectedComms, appoints, reqs] = await Promise.all([
+  const [pendingComms, rejectedComms, appoints, reqs, decided] = await Promise.all([
     loadPendingComms(user),
     loadMyRejectedComms(user),
     prisma.tB_Appoint.findMany({
@@ -74,6 +79,23 @@ export async function loadNotifications(user: CurrentUser): Promise<Notification
       where: { req_status: "PENDING", ...(isAdmin(user) ? {} : { comm: { mng_user_id: user.userId } }) },
       select: { req_id: true, comm: { select: { comm_name: true } }, req_user: { select: { user_name: true } } },
       orderBy: { req_at: "asc" },
+    }),
+    // 내가 낸 열람 요청 중 최근에 승인·거절된 것
+    prisma.tB_AccessReq.findMany({
+      where: {
+        req_user_id: user.userId,
+        req_status: { in: ["APPROVED", "REJECTED"] },
+        decided_at: { gte: new Date(Date.now() - DECISION_NOTICE_DAYS * 86_400_000) },
+      },
+      select: {
+        req_id: true,
+        req_status: true,
+        view_until: true,
+        comm_id: true,
+        comm: { select: { comm_name: true } },
+        decider: { select: { user_name: true } },
+      },
+      orderBy: { decided_at: "desc" },
     }),
   ]);
 
@@ -117,5 +139,22 @@ export async function loadNotifications(user: CurrentUser): Promise<Notification
     detail: `사유: ${c.reject_reason ?? ""}`,
     href: `/committees/${c.comm_id}`,
   }));
-  return [...approvals, ...rejections, ...expiry, ...access];
+  const decisions = decided.map<NotificationItem>((r) =>
+    r.req_status === "APPROVED"
+      ? {
+          id: r.req_id,
+          kind: "ACCESS_OK",
+          title: `열람 요청 승인 — ${r.comm.comm_name}`,
+          detail: `${r.view_until ? `${formatDate(r.view_until)}까지 열람할 수 있습니다` : "열람할 수 있습니다"} · ${r.decider?.user_name ?? ""}`,
+          href: `/committees/${r.comm_id}`,
+        }
+      : {
+          id: r.req_id,
+          kind: "ACCESS_NO",
+          title: `열람 요청 거절 — ${r.comm.comm_name}`,
+          detail: `${r.decider?.user_name ?? "담당자"} 님이 거절했습니다`,
+          href: "/#my-requests",
+        },
+  );
+  return [...approvals, ...rejections, ...access, ...decisions, ...expiry];
 }

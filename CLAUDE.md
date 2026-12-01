@@ -102,7 +102,7 @@
 - 위촉직 건수 = 재임 중 위촉직이 있는 집계 대상 위원회(활성+승인) 수. 당연직·해촉·승인 대기·비활성 제외, 인물은 `person_id`로 구분
 - 경고 아이콘은 `src/components/dup-warning-icon.tsx`. 명부·신규 위촉 인물 검색·중복위촉 조회 화면에서 쓴다. 아이콘 정보에는 위원회명만 담는다
 - 신규 위촉 경고는 `createAppoint`의 경고 목록(정원 초과와 함께)에 들어가고, 확인 후 저장되면 이력의 `warnings`에 남는다
-- 조회 화면은 `/committees/duplicates` (GET 검색, 서버 동작 없음)
+- 조회 화면은 `/committees/duplicates` (GET 검색, 서버 동작 없음) — 인물마다 "집계되는 위촉직"(위)과 "집계되지 않는 건"(아래, 제외 사유)을 나눠 보여 준다. 칸: 위원회·소관부서·담당자·담당자 내선·위촉유형(직위·임기는 보여 주지 않음)
 - shadcn 컴포넌트는 `cn`을 `"cn"` 패키지에서 가져온다(기존 파일과 같게 유지)
 
 ## 구현 메모 (7단계에서 확정)
@@ -121,7 +121,7 @@
 ## 구현 메모 (9단계에서 확정)
 - 홈 = 임기만료 알림(`expiry-alerts.tsx`) + 열람 요청 처리함(`access-inbox.tsx`) + 위원회 구성 요약(`home-summary.tsx`). 데이터는 `src/lib/dashboard.ts`의 `loadDashboard(user)`
 - 알림 규칙 `expiryAlerts`(0~60일 + 만료일 지남, 7·30일 강조), 비율 `memberRatios`는 `src/lib/rules/dashboard-rules.ts`(테스트 있음)
-- 상단 알림(`src/lib/notifications.ts`)과 홈: 총괄에게는 **승인 대기 위원회**(`loadPendingComms`, 활성+미승인)도 보여 준다. 알림 종류 APPROVAL·REJECTED·EXPIRY·OVERDUE·ACCESS
+- 상단 알림(`src/lib/notifications.ts`)과 홈: 총괄에게는 **승인 대기 위원회**(`loadPendingComms`, 활성+미승인)도 보여 준다. 알림 종류 APPROVAL·REJECTED·ACCESS(처리할 열람 요청)·ACCESS_OK/ACCESS_NO(내 열람 요청 결과, 처리 후 7일)·EXPIRY·OVERDUE
 - 상단 바는 화면을 옮겨도 다시 그려지지 않으므로 알림은 `/api/notifications`(JSON)를 화면 이동·창 다시 보기·1분마다 다시 불러온다(`top-bar.tsx` useLiveNotifications). 이 자동 요청은 `requireUser({ touch: false })`로 **마지막 사용 시각을 갱신하지 않는다** — 30분 미사용 로그아웃이 미뤄지지 않게
 - 홈 막대 그림은 CSS로 그린다. Recharts는 10단계 통계에서 설치
 - (2026-11-30 변경) 홈 구성 요약은 **본인 담당 위원회만, 합계 없음**(총괄도 같음). 임기만료 알림은 그대로(총괄은 전체). 그래프 색은 `src/lib/chart-colors.ts`(남 파랑·여 빨강·공무원 초록·민간 주황)를 홈·통계가 함께 쓴다

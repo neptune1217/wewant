@@ -12,7 +12,6 @@ import {
   isDuplicateWarn,
   type DupAppoint,
 } from "@/lib/rules/duplicate-rules";
-import { formatDate } from "@/lib/rules/term";
 
 /** 재임 중인 위촉 건 한 줄 (최소 정보) */
 export type DupAppointRow = {
@@ -20,11 +19,10 @@ export type DupAppointRow = {
   commName: string;
   deptName: string;
   mngUserName: string;
-  apposName: string;
+  /** 담당자 내선번호 (다른 위원회 담당자에게 확인 연락용) */
+  mngUserPhone: string;
   type: DupAppoint["type"];
   typeLabel: string;
-  start: string;
-  expireDue: string | null;
   /** 위촉직 건수에 들어가는지 (아니면 사유) */
   counted: boolean;
   excludeReason: string | null;
@@ -47,10 +45,7 @@ export async function getActiveAppointRows(personIds: string[]): Promise<Map<str
     where: { appoint_activ: true, pos: { person_id: { in: personIds } } },
     select: {
       appoint_type: true,
-      appoint_start: true,
-      expire_due: true,
       pos: { select: { person_id: true } },
-      appos: { select: { appos_name: true } },
       comm: {
         select: {
           comm_id: true,
@@ -58,7 +53,7 @@ export async function getActiveAppointRows(personIds: string[]): Promise<Map<str
           comm_activ: true,
           comm_approved: true,
           dept: { select: { dept_name: true } },
-          mng_user: { select: { user_name: true } },
+          mng_user: { select: { user_name: true, phone: true } },
         },
       },
     },
@@ -73,11 +68,9 @@ export async function getActiveAppointRows(personIds: string[]): Promise<Map<str
       commName: r.comm.comm_name,
       deptName: r.comm.dept.dept_name,
       mngUserName: r.comm.mng_user.user_name,
-      apposName: r.appos.appos_name,
+      mngUserPhone: r.comm.mng_user.phone,
       type: r.appoint_type,
       typeLabel: APPOINT_TYPE_LABEL[r.appoint_type],
-      start: formatDate(r.appoint_start),
-      expireDue: r.expire_due ? formatDate(r.expire_due) : null,
       counted,
       excludeReason: counted
         ? null
