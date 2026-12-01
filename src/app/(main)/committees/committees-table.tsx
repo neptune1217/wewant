@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, Ban, Check, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Archive, Ban, Check, Pencil, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AccessStatusBadge } from "@/components/access-status-badge";
@@ -12,8 +12,10 @@ import { DeleteChoiceDialog } from "@/components/form/delete-choice-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AccessStatusKind } from "@/lib/rules/access-rules";
+import type { CommStatus } from "@/lib/rules/comm-rules";
 import { cn } from "@/lib/utils";
-import { approveComm, deleteComm, setCommActive } from "./actions";
+import { deleteComm, setCommActive } from "./actions";
+import { ApproveDialog, RejectDialog } from "./approval-dialogs";
 import { CommFormDialog, type CommEditPayload, type CommFormOptions, type Option } from "./comm-form";
 import { CommStatusBadge } from "./comm-status-badge";
 
@@ -35,7 +37,7 @@ export type CommRow = {
   capacity: string;
   /** 범위 정원인데 현원이 최소보다 적음 */
   underCapacity: boolean;
-  status: "ACTIVE" | "PENDING" | "INACTIVE";
+  status: CommStatus;
   active: boolean;
   canView: boolean;
   /** 본인의 열람 요청 상태 (담당자·총괄이 아닌 위원회만) */
@@ -51,6 +53,7 @@ export type CommRow = {
 const STATUS_OPTIONS = [
   { value: "ACTIVE", label: "운영 중" },
   { value: "PENDING", label: "승인 대기" },
+  { value: "REJECTED", label: "반려" },
   { value: "INACTIVE", label: "비활성" },
 ];
 
@@ -71,6 +74,7 @@ export function CommitteesTable({
   const [editing, setEditing] = useState<CommRow | "new" | null>(null);
   const [toggling, setToggling] = useState<CommRow | null>(null);
   const [approving, setApproving] = useState<CommRow | null>(null);
+  const [rejecting, setRejecting] = useState<CommRow | null>(null);
   const [deleting, setDeleting] = useState<CommRow | null>(null);
 
   const columns: DataColumn<CommRow>[] = [
@@ -198,6 +202,7 @@ export function CommitteesTable({
             onEdit={setEditing}
             onToggle={setToggling}
             onApprove={setApproving}
+            onReject={setRejecting}
             onDelete={setDeleting}
           />
           )
@@ -269,21 +274,8 @@ export function CommitteesTable({
         />
       )}
 
-      {approving && (
-        <ConfirmDialog
-          open
-          onOpenChange={(o) => !o && setApproving(null)}
-          title="위원회 승인"
-          description={
-            <p>
-              <b>{approving.name}</b>({approving.deptLabel}, 담당 {approving.mngName})을(를) 승인합니다. 승인하면 통계 등
-              집계에 포함됩니다.
-            </p>
-          }
-          confirmLabel="승인"
-          onConfirm={() => approveComm(approving.id)}
-        />
-      )}
+      {approving && <ApproveDialog target={approving} onClose={() => setApproving(null)} />}
+      {rejecting && <RejectDialog target={rejecting} onClose={() => setRejecting(null)} />}
     </>
   );
 }
@@ -299,6 +291,7 @@ function SelectionActions({
   onEdit,
   onToggle,
   onApprove,
+  onReject,
   onDelete,
 }: {
   onClear: () => void;
@@ -307,6 +300,7 @@ function SelectionActions({
   onEdit: (r: CommRow) => void;
   onToggle: (r: CommRow) => void;
   onApprove: (r: CommRow) => void;
+  onReject: (r: CommRow) => void;
   onDelete: (r: CommRow) => void;
 }) {
   const none = selected === null;
@@ -315,9 +309,15 @@ function SelectionActions({
   return (
     <SelectionBar selectedLabel={selected.name} onClear={onClear} ariaLabel="선택한 위원회 작업">
       {isAdmin && selected?.status === "PENDING" && (
-        <Button size="sm" onClick={() => onApprove(selected)}>
-          <Check aria-hidden /> 승인
-        </Button>
+        <>
+          <Button size="sm" onClick={() => onApprove(selected)}>
+            <Check aria-hidden /> 승인
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => onReject(selected)} className={DANGER_BUTTON}>
+            <Undo2 aria-hidden /> 반려
+          </Button>
+          <span className="mx-0.5 h-5 w-px bg-brand-soft" aria-hidden />
+        </>
       )}
       <Button size="sm" variant="outline" disabled={none} onClick={() => selected && onEdit(selected)}>
         <Pencil aria-hidden /> 수정

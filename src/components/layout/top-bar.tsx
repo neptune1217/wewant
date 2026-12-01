@@ -16,6 +16,7 @@ import {
   Menu,
   Search,
   ShieldCheck,
+  Undo2,
 } from "lucide-react";
 import { logoutAction } from "@/app/logout-action";
 import {
@@ -80,9 +81,16 @@ function SearchButton() {
   );
 }
 
-const KIND_ICON = { APPROVAL: ClipboardCheck, EXPIRY: Clock, OVERDUE: CircleAlert, ACCESS: ShieldCheck } as const;
+const KIND_ICON = {
+  APPROVAL: ClipboardCheck,
+  REJECTED: Undo2,
+  EXPIRY: Clock,
+  OVERDUE: CircleAlert,
+  ACCESS: ShieldCheck,
+} as const;
 const KIND_STYLE = {
   APPROVAL: "bg-selected text-brand",
+  REJECTED: "bg-danger-soft text-destructive",
   EXPIRY: "bg-warning-soft text-warning",
   OVERDUE: "bg-danger-soft text-destructive",
   ACCESS: "bg-info-soft text-brand-accent",
@@ -152,7 +160,7 @@ function Notifications({ items: initialItems }: { items: NotificationItem[] }) {
       <PopoverContent align="end" className="w-80 gap-0 p-0">
         <div className="flex items-center justify-between border-b px-3.5 py-2.5">
           <p className="text-sm font-semibold">알림</p>
-          <span className="text-xs text-muted-foreground">승인·열람 요청 · 임기만료 7일 이내</span>
+          <span className="text-xs text-muted-foreground">승인·반려·열람 요청 · 임기만료 7일 이내</span>
         </div>
         {count === 0 ? (
           <div className="flex flex-col items-center gap-1.5 px-4 py-8 text-center">

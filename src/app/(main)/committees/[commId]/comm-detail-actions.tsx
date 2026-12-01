@@ -1,14 +1,15 @@
 "use client";
 
-/** 위원회 상세의 수정·비활성화·삭제·승인 버튼 (편집 권한이 있을 때만 화면에 나온다. 서버도 다시 확인한다) */
-import { Archive, Ban, Trash2 } from "lucide-react";
+/** 위원회 상세의 수정·비활성화·삭제·승인·반려·다시 요청 버튼 (편집 권한이 있을 때만 화면에 나온다. 서버도 다시 확인한다) */
+import { Archive, Ban, Send, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { DeleteChoiceDialog } from "@/components/form/delete-choice-dialog";
 import { Button } from "@/components/ui/button";
 import type { CommStatus } from "@/lib/rules/comm-rules";
-import { approveComm, deleteComm, setCommActive } from "../actions";
+import { deleteComm, resubmitComm, setCommActive } from "../actions";
+import { ApprovalButtons } from "../approval-dialogs";
 import { CommFormDialog, type CommEditPayload, type CommFormOptions } from "../comm-form";
 
 export function CommDetailActions({
@@ -20,6 +21,7 @@ export function CommDetailActions({
   name,
   memberCount,
   recordTotal,
+  approvalTarget,
 }: {
   isAdmin: boolean;
   status: CommStatus;
@@ -30,17 +32,24 @@ export function CommDetailActions({
   memberCount: number;
   /** 위촉 기록(해촉 포함) + 회의내역 수. 0이면 삭제(잘못 입력)할 수 있다 */
   recordTotal: number;
+  /** 승인·반려 창에 보여 줄 위원회 정보 */
+  approvalTarget: { id: string; name: string; deptLabel: string; mngName: string };
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [toggling, setToggling] = useState(false);
-  const [approving, setApproving] = useState(false);
+  const [resubmitting, setResubmitting] = useState(false);
   const active = status !== "INACTIVE";
 
   return (
     <div className="flex gap-2">
-      {isAdmin && status === "PENDING" && <Button onClick={() => setApproving(true)}>승인</Button>}
+      {isAdmin && status === "PENDING" && <ApprovalButtons target={approvalTarget} />}
+      {status === "REJECTED" && (
+        <Button onClick={() => setResubmitting(true)}>
+          <Send aria-hidden /> 승인 다시 요청
+        </Button>
+      )}
       <Button variant="outline" onClick={() => setEditing(true)}>
         수정
       </Button>
@@ -109,16 +118,16 @@ export function CommDetailActions({
         onSuccess={() => router.push("/committees")}
       />
       <ConfirmDialog
-        open={approving}
-        onOpenChange={setApproving}
-        title="위원회 승인"
+        open={resubmitting}
+        onOpenChange={setResubmitting}
+        title="승인 다시 요청"
         description={
           <p>
-            <b>{name}</b>을(를) 승인합니다. 승인하면 통계 등 집계에 포함됩니다.
+            반려 사유대로 고치셨나요? <b>{name}</b>을(를) 다시 승인 대기로 돌리고 총괄담당자에게 알립니다.
           </p>
         }
-        confirmLabel="승인"
-        onConfirm={() => approveComm(current.id)}
+        confirmLabel="다시 요청"
+        onConfirm={() => resubmitComm(current.id)}
       />
     </div>
   );

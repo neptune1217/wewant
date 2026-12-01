@@ -65,6 +65,7 @@ export async function loadManagedComms(userId: string): Promise<ManagedComm[]> {
       comm_name: true,
       comm_activ: true,
       comm_approved: true,
+      rejected_at: true,
       member_cap: true,
       member_cap_min: true,
       _count: { select: { appoints: { where: { appoint_activ: true } } } },
@@ -74,7 +75,7 @@ export async function loadManagedComms(userId: string): Promise<ManagedComm[]> {
   return comms.map((c) => ({
     commId: c.comm_id,
     commName: c.comm_name,
-    statusLabel: COMM_STATUS_LABEL[commStatus({ active: c.comm_activ, approved: c.comm_approved })],
+    statusLabel: COMM_STATUS_LABEL[commStatus({ active: c.comm_activ, approved: c.comm_approved, rejected: c.rejected_at !== null })],
     memberCount: c._count.appoints,
     capacityLabel: formatCapacity(c.member_cap_min, c.member_cap),
   }));

@@ -58,7 +58,7 @@ export default async function CommitteesPage() {
           mine.map((g) => ({ reqId: g.req_id, status: g.req_status, reqAt: g.req_at, viewUntil: g.view_until })),
           today,
         );
-    const status = commStatus({ active: c.comm_activ, approved: c.comm_approved });
+    const status = commStatus({ active: c.comm_activ, approved: c.comm_approved, rejected: c.rejected_at !== null });
     const edit: CommEditPayload | undefined = canEdit ? toCommEditPayload(c) : undefined;
     return {
       id: c.comm_id,

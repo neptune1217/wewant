@@ -166,3 +166,55 @@ test("총괄: 모든 위원회 수정·모든 사용자 정보·관리 화면 �
   expect(res.status()).toBe(200);
   await page.context().close();
 });
+
+test("위원회 등록 반려: 총괄이 사유와 함께 반려 → 담당자 알림·안내 → 다시 요청 → 총괄 승인", async ({ browser }) => {
+  // 부서A가 등록한 승인 대기 위원회 (가상)
+  await sql(
+    `insert into "TB_Comm" (comm_id, comm_name, dept_id, mng_user_id, inst_basis, inst_type, op_type, member_cap, term_yr, reappoint_num, updated_at, comm_approved)
+     select 'c90001', '반려시험위원회', dept_id, $1, '기타', '임의', '상설', 10, 2, 1, now(), false from "TB_User" where user_id = $1`,
+    [DEPT_A],
+  );
+
+  // 총괄: 홈의 승인 요청에서 반려 (사유 필수)
+  const admin = await loginAs(browser, ADMIN);
+  const approvals = admin.locator("#comm-approvals").getByRole("listitem").filter({ hasText: "반려시험위원회" });
+  const rejectDialog = admin.getByRole("dialog", { name: "위원회 등록 반려" });
+  await clickUntilVisible(approvals.getByRole("button", { name: "반려" }), rejectDialog);
+  await rejectDialog.getByRole("button", { name: "반려" }).click();
+  await expect(rejectDialog.getByText("반려 사유를 입력하세요.")).toBeVisible();
+  await rejectDialog.getByLabel("반려 사유").fill("근거 법령명이 빠졌습니다 (시험)");
+  await rejectDialog.getByRole("button", { name: "반려" }).click();
+  await expect(rejectDialog).toHaveCount(0);
+  await expect(admin.locator("#comm-approvals").getByText("반려시험위원회")).toHaveCount(0);
+
+  // 담당자(부서A): 알림·상세 안내에 사유, 다시 요청
+  const owner = await loginAs(browser, DEPT_A);
+  await owner.getByRole("button", { name: /^알림 \d+건$/ }).click();
+  await expect(owner.getByText("위원회 등록 반려 — 반려시험위원회")).toBeVisible();
+  await owner.goto("/committees/c90001");
+  await expect(owner.getByText("사유: 근거 법령명이 빠졌습니다 (시험)")).toBeVisible();
+  const resubmit = owner.getByRole("alertdialog");
+  await clickUntilVisible(owner.getByRole("button", { name: "승인 다시 요청" }), resubmit);
+  await resubmit.getByRole("button", { name: "다시 요청" }).click();
+  await expect(owner.getByText("등록 요청이 반려되었습니다")).toHaveCount(0);
+
+  // 총괄: 다시 승인 대기 목록에 보이고 승인
+  await admin.goto("/");
+  const again = admin.locator("#comm-approvals").getByRole("listitem").filter({ hasText: "반려시험위원회" });
+  const approveDialog = admin.getByRole("alertdialog");
+  await clickUntilVisible(again.getByRole("button", { name: "승인" }), approveDialog);
+  await approveDialog.getByRole("button", { name: "승인" }).click();
+  await expect(admin.locator("#comm-approvals")).toHaveCount(0);
+
+  const [row] = await sql<{ comm_approved: boolean; rejected_at: Date | null }>(
+    `select comm_approved, rejected_at from "TB_Comm" where comm_id = 'c90001'`,
+  );
+  expect(row).toEqual({ comm_approved: true, rejected_at: null });
+  const notes = await sql<{ note: string }>(
+    `select detail->>'note' as note from "TB_AuditLog" where target_id = 'c90001' order by log_id`,
+  );
+  expect(notes.map((n) => n.note)).toEqual(["반려", "승인 다시 요청", "승인"]);
+
+  await admin.context().close();
+  await owner.context().close();
+});

@@ -87,16 +87,49 @@ export function isCountedComm(comm: { active: boolean; approved: boolean }): boo
 /** DB 조회용 같은 조건 (Prisma where) */
 export const COUNTED_COMM_WHERE = { comm_activ: true, comm_approved: true } as const;
 
-export type CommStatus = "ACTIVE" | "PENDING" | "INACTIVE";
+export type CommStatus = "ACTIVE" | "PENDING" | "REJECTED" | "INACTIVE";
 
-/** 화면 표시용 상태: 운영 중 / 승인 대기 / 비활성 */
-export function commStatus(comm: { active: boolean; approved: boolean }): CommStatus {
+/**
+ * 화면 표시용 상태: 운영 중 / 승인 대기 / 반려 / 비활성
+ * 반려 = 승인 전에 총괄이 돌려보낸 등록 요청(rejected_at이 있음). 담당자가 고쳐 다시 요청하면 승인 대기로 돌아간다.
+ */
+export function commStatus(comm: { active: boolean; approved: boolean; rejected?: boolean }): CommStatus {
   if (!comm.active) return "INACTIVE";
-  return comm.approved ? "ACTIVE" : "PENDING";
+  if (comm.approved) return "ACTIVE";
+  return comm.rejected ? "REJECTED" : "PENDING";
 }
 
 export const COMM_STATUS_LABEL: Record<CommStatus, string> = {
   ACTIVE: "운영 중",
   PENDING: "승인 대기",
+  REJECTED: "반려",
   INACTIVE: "비활성",
 };
+
+/** 총괄의 승인·반려 가능 여부 (승인 대기일 때만). 가능하면 null */
+export function decisionBlock(status: CommStatus): string | null {
+  switch (status) {
+    case "PENDING":
+      return null;
+    case "ACTIVE":
+      return "이미 승인된 위원회입니다.";
+    case "REJECTED":
+      return "이미 반려된 위원회입니다. 담당자가 다시 요청하면 처리할 수 있습니다.";
+    case "INACTIVE":
+      return "비활성 위원회는 승인·반려할 수 없습니다.";
+  }
+}
+
+/** 담당자의 승인 다시 요청 가능 여부 (반려일 때만). 가능하면 null */
+export function resubmitBlock(status: CommStatus): string | null {
+  switch (status) {
+    case "REJECTED":
+      return null;
+    case "PENDING":
+      return "이미 승인 대기 중입니다.";
+    case "ACTIVE":
+      return "이미 승인된 위원회입니다.";
+    case "INACTIVE":
+      return "비활성 위원회는 다시 요청할 수 없습니다.";
+  }
+}

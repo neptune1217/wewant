@@ -54,3 +54,8 @@ export const CommSchema = z
   .transform(({ cap_mode, ...v }) => ({ ...v, member_cap_min: cap_mode === "RANGE" ? v.member_cap_min : null }));
 
 export type CommInput = z.infer<typeof CommSchema>;
+
+/** 위원회 등록 반려 — 사유 필수 (담당자에게 그대로 보인다) */
+export const RejectSchema = z.object({
+  reject_reason: z.string().trim().min(1, "반려 사유를 입력하세요.").max(200, "반려 사유는 200자 이하입니다."),
+});

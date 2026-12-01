@@ -157,6 +157,7 @@ export async function getCommAccess(commId: string) {
       dept: { include: { parent: true } },
       mng_user: { include: { dept: true } },
       approver: true,
+      rejecter: true,
       _count: { select: { appoints: { where: { appoint_activ: true } } } },
     },
   });

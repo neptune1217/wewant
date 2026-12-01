@@ -85,7 +85,7 @@
 - 권한이 없는 대상의 상세 값은 화면(클라이언트)으로 보내지 않는다. 목록 행에는 기본 정보만, 수정용 값은 편집 권한이 있을 때만 싣는다
 
 ## 구현 메모 (4단계에서 확정)
-- 위원회 승인: 부서 계정 등록 → 승인 대기, 총괄 승인 후 집계 포함. **모든 집계(통계·중복위촉·홈 요약)는 `isCountedComm` / `COUNTED_COMM_WHERE`(활성+승인)만 센다**
+- 위원회 승인: 부서 계정 등록 → 승인 대기, 총괄 승인 후 집계 포함. 총괄은 사유를 적어 **반려**할 수 있고(`rejectComm`), 담당자가 고쳐 **승인 다시 요청**(`resubmitComm`). 승인·반려 창은 `committees/approval-dialogs.tsx`(목록·상세·홈 공용) **모든 집계(통계·중복위촉·홈 요약)는 `isCountedComm` / `COUNTED_COMM_WHERE`(활성+승인)만 센다**
 - 위원회 권한 판정은 `getCommAccess(commId)`(상세 화면)와 `checkCommCreate`/`checkCommUpdate`(서버 동작)
 - 목록 표 `hiddenColumns`: 필터에만 쓰고 화면에 숨길 열
 
@@ -121,7 +121,7 @@
 ## 구현 메모 (9단계에서 확정)
 - 홈 = 임기만료 알림(`expiry-alerts.tsx`) + 열람 요청 처리함(`access-inbox.tsx`) + 위원회 구성 요약(`home-summary.tsx`). 데이터는 `src/lib/dashboard.ts`의 `loadDashboard(user)`
 - 알림 규칙 `expiryAlerts`(0~60일 + 만료일 지남, 7·30일 강조), 비율 `memberRatios`는 `src/lib/rules/dashboard-rules.ts`(테스트 있음)
-- 상단 알림(`src/lib/notifications.ts`)과 홈: 총괄에게는 **승인 대기 위원회**(`loadPendingComms`, 활성+미승인)도 보여 준다. 알림 종류 APPROVAL·EXPIRY·OVERDUE·ACCESS
+- 상단 알림(`src/lib/notifications.ts`)과 홈: 총괄에게는 **승인 대기 위원회**(`loadPendingComms`, 활성+미승인)도 보여 준다. 알림 종류 APPROVAL·REJECTED·EXPIRY·OVERDUE·ACCESS
 - 상단 바는 화면을 옮겨도 다시 그려지지 않으므로 알림은 `/api/notifications`(JSON)를 화면 이동·창 다시 보기·1분마다 다시 불러온다(`top-bar.tsx` useLiveNotifications). 이 자동 요청은 `requireUser({ touch: false })`로 **마지막 사용 시각을 갱신하지 않는다** — 30분 미사용 로그아웃이 미뤄지지 않게
 - 홈 막대 그림은 CSS로 그린다. Recharts는 10단계 통계에서 설치
 - (2026-11-30 변경) 홈 구성 요약은 **본인 담당 위원회만, 합계 없음**(총괄도 같음). 임기만료 알림은 그대로(총괄은 전체). 그래프 색은 `src/lib/chart-colors.ts`(남 파랑·여 빨강·공무원 초록·민간 주황)를 홈·통계가 함께 쓴다

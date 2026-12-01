@@ -16,7 +16,7 @@ export async function searchCommittees(query: string): Promise<CommitteeHit[]> {
   const q = query.trim().slice(0, 50);
   const comms = await prisma.tB_Comm.findMany({
     where: q ? { comm_name: { contains: q } } : {},
-    select: { comm_id: true, comm_name: true, comm_activ: true, comm_approved: true, dept: { select: { dept_name: true } } },
+    select: { comm_id: true, comm_name: true, comm_activ: true, comm_approved: true, rejected_at: true, dept: { select: { dept_name: true } } },
     orderBy: [{ comm_activ: "desc" }, { comm_name: "asc" }],
     take: 8,
   });
@@ -24,6 +24,6 @@ export async function searchCommittees(query: string): Promise<CommitteeHit[]> {
     id: c.comm_id,
     name: c.comm_name,
     dept: c.dept.dept_name,
-    status: COMM_STATUS_LABEL[commStatus({ active: c.comm_activ, approved: c.comm_approved })],
+    status: COMM_STATUS_LABEL[commStatus({ active: c.comm_activ, approved: c.comm_approved, rejected: c.rejected_at !== null })],
   }));
 }

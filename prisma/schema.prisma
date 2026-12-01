@@ -149,6 +149,7 @@ model TB_User {
 
   managed_comms  TB_Comm[]      @relation("CommManager")
   approved_comms TB_Comm[]      @relation("CommApprover")
+  rejected_comms TB_Comm[]      @relation("CommRejecter")
   access_reqs    TB_AccessReq[] @relation("ReqUser")
   decided_reqs   TB_AccessReq[] @relation("ReqDecider")
   audit_logs     TB_AuditLog[]
@@ -239,12 +240,17 @@ model TB_Comm {
   comm_approved Boolean   @default(false)
   approved_by   String?
   approved_at   DateTime? @db.Timestamptz(3)
+  /// 반려(승인 전 총괄이 돌려보냄): 사유·처리자·일시. 다시 요청하면 셋 다 비운다
+  reject_reason String?
+  rejected_by   String?
+  rejected_at   DateTime? @db.Timestamptz(3)
   created_at    DateTime  @default(now()) @db.Timestamptz(3)
   updated_at    DateTime  @updatedAt @db.Timestamptz(3)
 
   dept        TB_Dept        @relation(fields: [dept_id], references: [dept_id], onDelete: Restrict)
   mng_user    TB_User        @relation("CommManager", fields: [mng_user_id], references: [id], onDelete: Restrict)
   approver    TB_User?       @relation("CommApprover", fields: [approved_by], references: [id], onDelete: Restrict)
+  rejecter    TB_User?       @relation("CommRejecter", fields: [rejected_by], references: [id], onDelete: Restrict)
   appoints    TB_Appoint[]
   access_reqs TB_AccessReq[]
   meetings    TB_Meeting[]

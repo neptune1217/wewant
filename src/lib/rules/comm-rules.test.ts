@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { RejectSchema } from "@/lib/validation/comm";
 import {
   approvedOnCreate,
   checkCommCreate,
   checkCommUpdate,
   commStatus,
+  decisionBlock,
+  resubmitBlock,
   capacityRangeError,
   defaultInstType,
   formatCapacity,
@@ -135,5 +138,33 @@ describe("위원회 상태 표시값", () => {
     expect(commStatus({ active: true, approved: false })).toBe("PENDING");
     expect(commStatus({ active: false, approved: true })).toBe("INACTIVE");
     expect(commStatus({ active: false, approved: false })).toBe("INACTIVE");
+  });
+
+  it("반려: 활성 + 미승인 + 반려 기록 있음. 비활성이면 비활성이 먼저", () => {
+    expect(commStatus({ active: true, approved: false, rejected: true })).toBe("REJECTED");
+    expect(commStatus({ active: true, approved: false, rejected: false })).toBe("PENDING");
+    expect(commStatus({ active: false, approved: false, rejected: true })).toBe("INACTIVE");
+    // 승인됐다면 예전 반려 기록이 남아 있어도 운영 중
+    expect(commStatus({ active: true, approved: true, rejected: true })).toBe("ACTIVE");
+  });
+});
+
+describe("등록 승인 요청 처리 — 승인·반려는 승인 대기일 때만, 다시 요청은 반려일 때만", () => {
+  it("승인·반려", () => {
+    expect(decisionBlock("PENDING")).toBeNull();
+    expect(decisionBlock("ACTIVE")).toMatch(/이미 승인/);
+    expect(decisionBlock("REJECTED")).toMatch(/반려/);
+    expect(decisionBlock("INACTIVE")).toMatch(/비활성/);
+  });
+  it("다시 요청", () => {
+    expect(resubmitBlock("REJECTED")).toBeNull();
+    expect(resubmitBlock("PENDING")).toMatch(/승인 대기/);
+    expect(resubmitBlock("ACTIVE")).toMatch(/이미 승인/);
+    expect(resubmitBlock("INACTIVE")).toMatch(/비활성/);
+  });
+  it("반려 사유는 필수, 200자 이하", () => {
+    expect(RejectSchema.safeParse({ reject_reason: "  " }).success).toBe(false);
+    expect(RejectSchema.safeParse({ reject_reason: "가".repeat(201) }).success).toBe(false);
+    expect(RejectSchema.parse({ reject_reason: " 근거 법령명이 빠졌습니다. " }).reject_reason).toBe("근거 법령명이 빠졌습니다.");
   });
 });

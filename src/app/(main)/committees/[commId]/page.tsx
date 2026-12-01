@@ -28,6 +28,10 @@ import { CommStatusBadge } from "../comm-status-badge";
 import { AccessRequestPanel } from "./access-request-panel";
 import { CommDetailActions } from "./comm-detail-actions";
 
+/** 일시를 한국 시간 "YYYY-MM-DD HH:mm"으로 */
+const kstDateTime = (d: Date) =>
+  d.toLocaleString("sv-SE", { timeZone: "Asia/Seoul", hour12: false }).slice(0, 16);
+
 export const metadata: Metadata = { title: "위원회 상세 | 춘천시 위원회·위원 통합관리" };
 
 export default async function CommitteeDetailPage({ params }: PageProps<"/committees/[commId]">) {
@@ -60,7 +64,7 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
     );
   }
 
-  const status = commStatus({ active: comm.comm_activ, approved: comm.comm_approved });
+  const status = commStatus({ active: comm.comm_activ, approved: comm.comm_approved, rejected: comm.rejected_at !== null });
   const dept = comm.dept.parent ? `${comm.dept.parent.dept_name} > ${comm.dept.dept_name}` : comm.dept.dept_name;
   const info: [string, string][] = [
     ["위원회 코드", comm.comm_id],
@@ -108,6 +112,7 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
             currentLabels={{ dept: comm.dept.dept_name, manager: comm.mng_user.user_name }}
             name={comm.comm_name}
             memberCount={comm._count.appoints}
+            approvalTarget={{ id: comm.comm_id, name: comm.comm_name, deptLabel: dept, mngName: comm.mng_user.user_name }}
             recordTotal={
               (await prisma.tB_Appoint.count({ where: { comm_id: comm.comm_id } })) +
               (await prisma.tB_Meeting.count({ where: { comm_id: comm.comm_id } }))
@@ -116,6 +121,17 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
           )
         }
       />
+
+      {status === "REJECTED" && (
+        <div role="status" className="flex flex-col gap-1 rounded-md border border-destructive/25 bg-danger-soft px-4 py-3 text-sm">
+          <p className="font-semibold text-destructive">등록 요청이 반려되었습니다</p>
+          <p className="whitespace-pre-wrap text-foreground">사유: {comm.reject_reason}</p>
+          <p className="text-xs text-muted-foreground">
+            {comm.rejecter?.user_name ?? "총괄담당자"} · {comm.rejected_at ? kstDateTime(comm.rejected_at) : ""}
+            {canEdit && " — 내용을 고친 뒤 위의 \"승인 다시 요청\" 버튼을 누르세요."}
+          </p>
+        </div>
+      )}
 
       {!canEdit && (
         <p className="rounded-md border border-brand-soft bg-info-soft text-brand px-3 py-2 text-sm">

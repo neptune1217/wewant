@@ -1,6 +1,6 @@
 /**
  * 상단 바 알림 (서버 전용) — 7일 안에 임기가 끝나거나 이미 지난 위원, 내가 처리할 열람 요청,
- * (총괄만) 승인을 기다리는 위원회 등록.
+ * (총괄만) 승인을 기다리는 위원회 등록, (담당자) 반려된 내 위원회 등록.
  * 범위는 홈 화면과 같다: 임기만료는 부서 계정은 본인 담당 위원회, 총괄은 전체 / 열람 요청은 처리 권한이 있는 것만.
  */
 import "server-only";
@@ -10,17 +10,17 @@ import { expiryAlerts } from "@/lib/rules/dashboard-rules";
 
 export type NotificationItem = {
   id: string;
-  kind: "APPROVAL" | "EXPIRY" | "OVERDUE" | "ACCESS";
+  kind: "APPROVAL" | "REJECTED" | "EXPIRY" | "OVERDUE" | "ACCESS";
   title: string;
   detail: string;
   href: string;
 };
 
-/** 승인 대기 위원회 (총괄만 승인할 수 있다). 비활성으로 돌린 것은 뺀다. 홈 화면도 같은 조건을 쓴다 */
+/** 승인 대기 위원회 (총괄만 승인할 수 있다). 비활성·반려된 것은 뺀다. 홈 화면도 같은 조건을 쓴다 */
 export async function loadPendingComms(user: CurrentUser) {
   if (!isAdmin(user)) return [];
   return prisma.tB_Comm.findMany({
-    where: { comm_approved: false, comm_activ: true },
+    where: { comm_approved: false, comm_activ: true, rejected_at: null },
     select: {
       comm_id: true,
       comm_name: true,
@@ -34,9 +34,25 @@ export async function loadPendingComms(user: CurrentUser) {
 
 const ddayText = (d: number) => (d < 0 ? `만료 ${-d}일 지남` : d === 0 ? "오늘 만료" : `${d}일 남음`);
 
+/** 반려된 내 담당 위원회 (담당자가 고쳐 다시 요청하거나 삭제할 때까지). 홈 화면도 같은 조건을 쓴다 */
+export async function loadMyRejectedComms(user: CurrentUser) {
+  return prisma.tB_Comm.findMany({
+    where: { mng_user_id: user.userId, comm_approved: false, comm_activ: true, rejected_at: { not: null } },
+    select: {
+      comm_id: true,
+      comm_name: true,
+      reject_reason: true,
+      rejected_at: true,
+      rejecter: { select: { user_name: true } },
+    },
+    orderBy: { rejected_at: "desc" },
+  });
+}
+
 export async function loadNotifications(user: CurrentUser): Promise<NotificationItem[]> {
-  const [pendingComms, appoints, reqs] = await Promise.all([
+  const [pendingComms, rejectedComms, appoints, reqs] = await Promise.all([
     loadPendingComms(user),
+    loadMyRejectedComms(user),
     prisma.tB_Appoint.findMany({
       where: {
         appoint_activ: true,
@@ -94,5 +110,12 @@ export async function loadNotifications(user: CurrentUser): Promise<Notification
     detail: `${c.dept.dept_name} · 담당 ${c.mng_user.user_name}`,
     href: `/committees/${c.comm_id}`,
   }));
-  return [...approvals, ...expiry, ...access];
+  const rejections = rejectedComms.map<NotificationItem>((c) => ({
+    id: c.comm_id,
+    kind: "REJECTED",
+    title: `위원회 등록 반려 — ${c.comm_name}`,
+    detail: `사유: ${c.reject_reason ?? ""}`,
+    href: `/committees/${c.comm_id}`,
+  }));
+  return [...approvals, ...rejections, ...expiry, ...access];
 }

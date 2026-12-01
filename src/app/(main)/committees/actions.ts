@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * 위원회(TB_Comm) 등록·수정·비활성화·삭제(잘못 입력)·승인
+ * 위원회(TB_Comm) 등록·수정·비활성화·삭제(잘못 입력)·승인·반려·다시 요청
  * - 편집은 담당자 본인과 총괄만 (서버에서 checkCommUpdate / canEditComm으로 판정)
  * - 부서 계정이 등록하면 승인 대기, 총괄이 승인
  * - 담당자 변경은 총괄만
@@ -12,9 +12,16 @@ import { adminAction, fail, fromZodError, ok, userAction, type ActionResult } fr
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertPermission, canEditComm } from "@/lib/permissions";
-import { approvedOnCreate, checkCommCreate, checkCommUpdate } from "@/lib/rules/comm-rules";
+import {
+  approvedOnCreate,
+  checkCommCreate,
+  checkCommUpdate,
+  commStatus,
+  decisionBlock,
+  resubmitBlock,
+} from "@/lib/rules/comm-rules";
 import { commDeleteBlock } from "@/lib/rules/delete-rules";
-import { CommSchema, type CommInput } from "@/lib/validation/comm";
+import { CommSchema, RejectSchema, type CommInput } from "@/lib/validation/comm";
 import { formToObject } from "@/lib/validation/master";
 
 const TABLE = "TB_Comm";
@@ -179,6 +186,8 @@ export async function approveComm(id: string): Promise<ActionResult> {
     const before = await prisma.tB_Comm.findUnique({ where: { comm_id: id } });
     if (!before) return fail("위원회를 찾을 수 없습니다.");
     if (before.comm_approved) return ok("이미 승인된 위원회입니다.");
+    const blocked = decisionBlock(statusOf(before));
+    if (blocked) return fail(blocked);
 
     await prisma.$transaction(async (tx) => {
       const after = await tx.tB_Comm.update({
@@ -198,4 +207,65 @@ export async function approveComm(id: string): Promise<ActionResult> {
     refresh(id);
     return ok("위원회를 승인했습니다. 이제 통계 등에 포함됩니다.");
   });
+}
+
+/**
+ * 등록 반려 — 총괄만, 승인 대기일 때만. 사유는 담당자에게 그대로 보인다.
+ * 행은 남겨 두고(반려 사유·처리자·일시 기록) 담당자가 고쳐 다시 요청하거나 삭제한다.
+ */
+export async function rejectComm(_prev: unknown, formData: FormData): Promise<ActionResult> {
+  return adminAction(async (actor) => {
+    const id = String(formData.get("comm_id") ?? "");
+    const before = await prisma.tB_Comm.findUnique({ where: { comm_id: id } });
+    if (!before) return fail("위원회를 찾을 수 없습니다.");
+    const blocked = decisionBlock(statusOf(before));
+    if (blocked) return fail(blocked);
+
+    const parsed = RejectSchema.safeParse(formToObject(formData));
+    if (!parsed.success) return fromZodError(parsed.error);
+
+    await prisma.$transaction(async (tx) => {
+      const after = await tx.tB_Comm.update({
+        where: { comm_id: id },
+        data: { reject_reason: parsed.data.reject_reason, rejected_by: actor.userId, rejected_at: new Date() },
+      });
+      await writeAudit(tx, { userId: actor.userId, action: AuditAction.UPDATE, table: TABLE, targetId: id, before, after, note: "반려" });
+    });
+    refresh(id);
+    return ok(`${before.comm_name} 등록 요청을 반려했습니다. 담당자에게 알림이 갑니다.`);
+  });
+}
+
+/** 반려된 위원회를 고친 뒤 승인 다시 요청 — 담당자 본인과 총괄. 반려 기록을 비우고 승인 대기로 돌린다 */
+export async function resubmitComm(id: string): Promise<ActionResult> {
+  return userAction(async (actor) => {
+    const before = await prisma.tB_Comm.findUnique({ where: { comm_id: id } });
+    if (!before) return fail("위원회를 찾을 수 없습니다.");
+    assertPermission(canEditComm(actor, { mngUserId: before.mng_user_id }), "이 위원회를 다시 요청할 권한이 없습니다.");
+    const blocked = resubmitBlock(statusOf(before));
+    if (blocked) return fail(blocked);
+
+    await prisma.$transaction(async (tx) => {
+      const after = await tx.tB_Comm.update({
+        where: { comm_id: id },
+        data: { reject_reason: null, rejected_by: null, rejected_at: null },
+      });
+      await writeAudit(tx, {
+        userId: actor.userId,
+        action: AuditAction.UPDATE,
+        table: TABLE,
+        targetId: id,
+        before,
+        after,
+        note: "승인 다시 요청",
+      });
+    });
+    refresh(id);
+    return ok("승인을 다시 요청했습니다. 총괄담당자가 확인합니다.");
+  });
+}
+
+/** DB 행 → 화면 상태 */
+function statusOf(c: { comm_activ: boolean; comm_approved: boolean; rejected_at: Date | null }) {
+  return commStatus({ active: c.comm_activ, approved: c.comm_approved, rejected: c.rejected_at !== null });
 }
