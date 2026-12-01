@@ -86,15 +86,15 @@ export default async function HomePage() {
         }
       />
 
-      <dl className="grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-card lg:grid-cols-4">
+      <dl className="grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-card sm:grid-cols-4">
         {kpis.map((k, i) => (
           <div
             key={k.label}
             className={cn(
               "flex flex-col gap-1 px-5 py-4",
               i > 0 && "border-l border-border",
-              i >= 2 && "max-lg:border-t",
-              i === 2 && "max-lg:border-l-0",
+              i >= 2 && "max-sm:border-t",
+              i === 2 && "max-sm:border-l-0",
             )}
           >
             <dt className="text-[13px] text-muted-foreground">{k.label}</dt>
