@@ -52,8 +52,10 @@ type SessionCheck = { user: CurrentUser | null; expired: Exclude<SessionState, "
  * - 30분 미사용·8시간 초과면 그 세션을 지우고 expired에 이유를 담는다
  * - 비활성 사용자는 세션을 모두 지운다
  * - 쓰고 있으면 마지막 사용 시각(TB_Session.updated_at)을 1분에 한 번 기록한다
+ *   (touch = false면 기록하지 않는다 — 알림 자동 갱신처럼 사람이 쓰지 않아도 오는 요청이
+ *    30분 미사용 로그아웃을 막지 않도록)
  */
-const checkSession = cache(async (): Promise<SessionCheck> => {
+const checkSession = cache(async (touch: boolean): Promise<SessionCheck> => {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return { user: null, expired: null };
 
@@ -64,7 +66,7 @@ const checkSession = cache(async (): Promise<SessionCheck> => {
     await prisma.tB_Session.deleteMany({ where: { id: s.id } });
     return { user: null, expired: state };
   }
-  if (shouldTouch(s.updatedAt, now)) {
+  if (touch && shouldTouch(s.updatedAt, now)) {
     await prisma.tB_Session.updateMany({ where: { id: s.id }, data: { updated_at: now } });
   }
 
@@ -100,7 +102,7 @@ const checkSession = cache(async (): Promise<SessionCheck> => {
 
 /** 현재 사용자 (없거나 만료면 null) */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  return (await checkSession()).user;
+  return (await checkSession(true)).user;
 }
 
 /**
@@ -109,9 +111,13 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
  * (비밀번호 변경 화면 자신은 allowPendingPasswordChange: true로 호출)
  */
 export async function requireUser(
-  options: { allowPendingPasswordChange?: boolean } = {},
+  options: {
+    allowPendingPasswordChange?: boolean;
+    /** false면 이 요청을 "사용"으로 치지 않는다 (자동 갱신 요청용). 기본 true */
+    touch?: boolean;
+  } = {},
 ): Promise<CurrentUser> {
-  const { user, expired } = await checkSession();
+  const { user, expired } = await checkSession(options.touch ?? true);
   if (!user) redirect(expired ? `/login?expired=${expired === "IDLE" ? "idle" : "max"}` : "/login");
   if (user.mustChangePw && !options.allowPendingPasswordChange) redirect("/change-password");
   return user;

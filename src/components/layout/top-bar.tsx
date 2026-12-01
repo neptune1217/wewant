@@ -3,6 +3,7 @@
 /** 상단 바 — 위치 표시(Breadcrumb), 통합 검색(Ctrl+K), 알림, 사용자 메뉴 */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   Bell,
   ChevronRight,
@@ -87,7 +88,53 @@ const KIND_STYLE = {
   ACCESS: "bg-info-soft text-brand-accent",
 } as const;
 
-function Notifications({ items }: { items: NotificationItem[] }) {
+/** 알림 자동 갱신 간격 — 화면을 보고 있을 때만 */
+const NOTIFY_POLL_MS = 60_000;
+
+/**
+ * 상단 바는 화면을 옮겨도 다시 그려지지 않으므로(공통 틀), 알림은 따로 다시 불러온다:
+ * 화면을 옮길 때 · 창(탭)을 다시 볼 때 · 보고 있는 동안 1분마다.
+ * 이 요청은 30분 미사용 로그아웃 시간을 늘리지 않는다(/api/notifications 참고).
+ */
+function useLiveNotifications(initial: NotificationItem[]) {
+  const pathname = usePathname();
+  const [items, setItems] = useState(initial);
+  const [prevInitial, setPrevInitial] = useState(initial);
+  // 서버가 새로 그려 준 값(저장·승인 뒤 등)이 오면 그 값으로 바꾼다
+  if (prevInitial !== initial) {
+    setPrevInitial(initial);
+    setItems(initial);
+  }
+
+  useEffect(() => {
+    let stopped = false;
+    const refresh = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch("/api/notifications", { cache: "no-store" });
+        // 로그인이 끝났으면 로그인 화면(HTML)이 온다 — 무시하고 다음 화면 이동 때 로그인 화면으로 간다
+        if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) return;
+        const next = (await res.json()) as NotificationItem[];
+        if (!stopped) setItems(next);
+      } catch {
+        // 네트워크 오류는 다음 갱신 때 다시 시도
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, NOTIFY_POLL_MS);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [pathname]);
+
+  return items;
+}
+
+function Notifications({ items: initialItems }: { items: NotificationItem[] }) {
+  const items = useLiveNotifications(initialItems);
   const count = items.length;
   return (
     <Popover>
