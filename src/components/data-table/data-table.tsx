@@ -4,7 +4,7 @@
  * 공통 목록 표 — 검색창, 선택 필터, 열 머리글 클릭 정렬, 건수 표시, 50행씩 페이지 나누기, 빈 상태 안내.
  * 데이터는 서버 화면(page)이 권한 확인 후 읽어서 넘긴다. 이 부품은 화면 안에서만 거른다.
  */
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import {
   useTable,
   type ColumnFiltersState,
@@ -70,6 +70,7 @@ export function DataTable<TData extends RowData>({
   /** 표 위 건수 표시 (화면이 따로 건수를 보여 주면 false) */
   showCount?: boolean;
 }) {
+  const tableId = useId();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(() =>
@@ -118,39 +119,50 @@ export function DataTable<TData extends RowData>({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-end gap-x-2 gap-y-3">
         {searchable && (
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input
-              value={globalFilter}
-              onChange={(e) => {
-                toFirstPage();
-                setGlobalFilter(e.target.value);
-              }}
-              placeholder={searchPlaceholder}
-              aria-label="검색"
-              className="pl-8"
-            />
+          <div className="flex w-full flex-col gap-1.5 sm:w-64">
+            <label htmlFor={`${tableId}-search`} className="text-xs font-medium text-muted-foreground">
+              검색
+            </label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input
+                id={`${tableId}-search`}
+                value={globalFilter}
+                onChange={(e) => {
+                  toFirstPage();
+                  setGlobalFilter(e.target.value);
+                }}
+                placeholder={searchPlaceholder}
+                className="pl-8"
+              />
+            </div>
           </div>
         )}
+        {/* 조회 조건: 필드명은 선택칸 위에, 선택칸 안에는 값만 */}
         {filters.map((f) => (
-          <Select key={f.columnId} value={filterValue(f.columnId)} onValueChange={(v) => setFilter(f.columnId, v)}>
-            <SelectTrigger aria-label={f.label} className="w-full sm:w-auto sm:min-w-36">
-              <SelectValue placeholder={f.label} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>{f.label}: 전체</SelectItem>
-              {f.options.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {f.label}: {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div key={f.columnId} className="flex w-full flex-col gap-1.5 sm:w-auto">
+            <label htmlFor={`${tableId}-${f.columnId}`} className="text-xs font-medium text-muted-foreground">
+              {f.label}
+            </label>
+            <Select value={filterValue(f.columnId)} onValueChange={(v) => setFilter(f.columnId, v)}>
+              <SelectTrigger id={`${tableId}-${f.columnId}`} className="w-full sm:w-auto sm:min-w-32">
+                <SelectValue placeholder="전체" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>전체</SelectItem>
+                {f.options.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         ))}
         {showCount && (
-          <span className="text-[13px] text-muted-foreground tabular-nums" aria-live="polite">
+          <span className="flex h-9 items-center text-[13px] text-muted-foreground tabular-nums" aria-live="polite">
             {total}건
           </span>
         )}
