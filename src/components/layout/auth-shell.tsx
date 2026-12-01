@@ -24,7 +24,7 @@ export function AuthShell({ title, description, children }: { title: string; des
         fill
         priority
         placeholder="blur"
-        unoptimized // 이미 가벼운 WebP(약 170KB) — 서버에서 다시 변환하지 않는다
+        unoptimized // 이미 가벼운 WebP(약 190KB) — 서버에서 다시 변환하지 않는다
         sizes="100vw"
         className="-z-10 object-cover object-center"
       />
