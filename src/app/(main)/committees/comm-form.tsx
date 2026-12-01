@@ -4,6 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormDialog } from "@/components/form/form-dialog";
+import { ComboField } from "@/components/form/combo-field";
 import { FormField, SelectField } from "@/components/form/form-field";
 import { Input } from "@/components/ui/input";
 import { createComm, updateComm } from "./actions";
@@ -16,11 +17,14 @@ export type CommEditPayload = {
   comm_name: string;
   dept_id: string;
   mng_user_id: string;
-  inst_type: "LAW" | "ORDINANCE" | "ETC";
+  inst_basis: "LAW" | "ORDINANCE" | "RULE" | "DIRECTIVE" | "ETC";
+  inst_type: "MANDATORY" | "OPTIONAL";
   legal_1: string | null;
   legal_2: string | null;
   op_type: "STANDING" | "NON_STANDING";
   member_cap: number;
+  /** 범위 정원의 최소 정원 (고정 정원이면 null) */
+  member_cap_min: number | null;
   term_yr: number;
   reappoint_num: number;
 };
@@ -35,11 +39,23 @@ export type CommFormOptions = {
   defaultDeptId: string;
 };
 
-const INST_OPTIONS: Option[] = [
+const BASIS_OPTIONS: Option[] = [
   { value: "LAW", label: "법령" },
   { value: "ORDINANCE", label: "조례" },
+  { value: "RULE", label: "규칙" },
+  { value: "DIRECTIVE", label: "훈령" },
   { value: "ETC", label: "기타" },
 ];
+const INST_TYPE_OPTIONS: Option[] = [
+  { value: "MANDATORY", label: "강행" },
+  { value: "OPTIONAL", label: "임의" },
+];
+const CAP_MODE_OPTIONS: Option[] = [
+  { value: "FIXED", label: "고정 (한 숫자)" },
+  { value: "RANGE", label: "범위 (최소~최대)" },
+];
+/** 근거 자치법규명이 필수인 설치근거 */
+const LOCAL_LAW_BASIS = ["ORDINANCE", "RULE", "DIRECTIVE"];
 const OP_OPTIONS: Option[] = [
   { value: "STANDING", label: "상설" },
   { value: "NON_STANDING", label: "비상설" },
@@ -96,35 +112,40 @@ function CommFields({
   options: CommFormOptions;
   currentLabels?: { dept?: string; manager?: string };
 }) {
-  const [instType, setInstType] = useState<string>(current?.inst_type ?? "ORDINANCE");
+  const [basis, setBasis] = useState<string>(current?.inst_basis ?? "ORDINANCE");
+  const [capMode, setCapMode] = useState<string>(current?.member_cap_min != null ? "RANGE" : "FIXED");
 
   return (
     <div className="grid max-h-[60vh] gap-4 overflow-y-auto pr-1 sm:grid-cols-2">
       {current && <input type="hidden" name="id" value={current.id} />}
+      <p className="text-xs text-muted-foreground sm:col-span-2">
+        <span className="text-destructive">*</span> 표시는 필수 입력입니다.
+      </p>
       <div className="sm:col-span-2">
-        <FormField name="comm_name" label="위원회명">
+        <FormField name="comm_name" label="위원회명" required>
           <Input id="comm_name" name="comm_name" defaultValue={current?.comm_name} required autoFocus />
         </FormField>
       </div>
-      <FormField name="dept_id" label="소관부서" hint="통계 집계 기준입니다.">
-        <SelectField
+      <FormField name="dept_id" label="소관부서" hint="통계 집계 기준입니다. 부서명을 입력해 찾을 수 있습니다." required>
+        <ComboField
           name="dept_id"
           defaultValue={current?.dept_id ?? options.defaultDeptId}
           options={withCurrent(options.deptOptions, current?.dept_id, currentLabels?.dept)}
-          placeholder="소관부서 선택"
+          placeholder="부서명 입력 또는 선택"
         />
       </FormField>
       <FormField
         name="mng_user_id"
         label="담당자"
         hint={options.isAdmin ? "편집 권한은 담당자 한 사람에게만 있습니다." : "담당자 변경은 총괄담당자에게 요청하세요."}
+        required
       >
         {options.isAdmin ? (
-          <SelectField
+          <ComboField
             name="mng_user_id"
             defaultValue={current?.mng_user_id ?? options.me.id}
             options={withCurrent(options.managerOptions, current?.mng_user_id, currentLabels?.manager)}
-            placeholder="담당자 선택"
+            placeholder="이름·부서 입력 또는 선택"
           />
         ) : (
           <>
@@ -133,36 +154,63 @@ function CommFields({
           </>
         )}
       </FormField>
-      <FormField name="inst_type" label="설치유형">
-        <SelectField name="inst_type" value={instType} onValueChange={setInstType} options={INST_OPTIONS} />
+      <FormField name="inst_basis" label="설치근거" required>
+        <SelectField name="inst_basis" value={basis} onValueChange={setBasis} options={BASIS_OPTIONS} />
       </FormField>
-      <FormField name="op_type" label="운영형태">
+      <FormField name="inst_type" label="설치유형" required>
+        <SelectField name="inst_type" defaultValue={current?.inst_type ?? "OPTIONAL"} options={INST_TYPE_OPTIONS} />
+      </FormField>
+      <FormField name="op_type" label="운영형태" required>
         <SelectField name="op_type" defaultValue={current?.op_type ?? "STANDING"} options={OP_OPTIONS} />
       </FormField>
+      <div className="hidden sm:block" aria-hidden />
       <div className="sm:col-span-2">
-        <FormField name="legal_1" label={instType === "LAW" ? "근거법령명 (필수)" : "근거법령명"}>
+        <FormField name="legal_1" label="근거법령명" required={basis === "LAW"}>
           <Input id="legal_1" name="legal_1" defaultValue={current?.legal_1 ?? ""} />
         </FormField>
       </div>
       <div className="sm:col-span-2">
         <FormField
           name="legal_2"
-          label={instType === "ORDINANCE" ? "근거조례규칙명 (필수)" : "근거조례규칙명"}
+          label="근거 자치법규명 (조례·규칙·훈령)"
+          required={LOCAL_LAW_BASIS.includes(basis)}
         >
           <Input id="legal_2" name="legal_2" defaultValue={current?.legal_2 ?? ""} />
         </FormField>
       </div>
-      <FormField name="member_cap" label="정원">
-        <Input id="member_cap" name="member_cap" type="number" min={1} defaultValue={current?.member_cap} required />
+      <FormField name="cap_mode" label="정원 방식" required>
+        <SelectField name="cap_mode" value={capMode} onValueChange={setCapMode} options={CAP_MODE_OPTIONS} />
       </FormField>
+      {capMode === "RANGE" ? (
+        <div className="grid grid-cols-2 gap-3">
+          <FormField name="member_cap_min" label="최소 정원" required>
+            <Input
+              id="member_cap_min"
+              name="member_cap_min"
+              type="number"
+              min={1}
+              defaultValue={current?.member_cap_min ?? undefined}
+              required
+            />
+          </FormField>
+          <FormField name="member_cap" label="최대 정원" required>
+            <Input id="member_cap" name="member_cap" type="number" min={1} defaultValue={current?.member_cap} required />
+          </FormField>
+        </div>
+      ) : (
+        <FormField name="member_cap" label="정원" required>
+          <Input id="member_cap" name="member_cap" type="number" min={1} defaultValue={current?.member_cap} required />
+        </FormField>
+      )}
       <FormField
         name="term_yr"
         label="임기 (년)"
         hint={current ? "바꾸면 새 위촉부터 적용됩니다." : undefined}
+        required
       >
         <Input id="term_yr" name="term_yr" type="number" min={1} max={10} defaultValue={current?.term_yr ?? 2} required />
       </FormField>
-      <FormField name="reappoint_num" label="연임 가능횟수" hint="0이면 연임할 수 없습니다.">
+      <FormField name="reappoint_num" label="연임 가능횟수" hint="0이면 연임할 수 없습니다." required>
         <Input
           id="reappoint_num"
           name="reappoint_num"

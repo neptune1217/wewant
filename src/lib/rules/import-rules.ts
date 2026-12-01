@@ -143,7 +143,10 @@ export function parseImportRow(raw: RawRow): { row: ParsedRow } | { errors: stri
 /** 검사에 필요한 DB 상황 */
 export type ImportContext = {
   termYr: number;
+  /** 정원(범위 정원이면 최대 정원) */
   memberCap: number;
+  /** 범위 정원의 최소 정원 (고정 정원이면 생략·null) */
+  memberCapMin?: number | null;
   /** 지금 이 위원회의 재임 중 위원 수 */
   activeCount: number;
   /** 활성 위원회 내 직위명 → appos_id */
@@ -239,7 +242,7 @@ export function validateImport(rawRows: RawRow[], ctx: ImportContext): ImportRes
       return { rowNo: raw.rowNo, name: r.name, status: "ERROR", errors, warnings, notes };
     }
 
-    const cap = capacityWarning(ctx.activeCount + accepted, ctx.memberCap);
+    const cap = capacityWarning(ctx.activeCount + accepted, ctx.memberCap, ctx.memberCapMin ?? null);
     if (cap) warnings.push(cap);
     const dup = newAppointDupWarning(person?.appointedCount ?? 0, r.type);
     if (dup) warnings.push(dup);

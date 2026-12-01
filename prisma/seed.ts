@@ -31,10 +31,11 @@ import {
   APPOINT_TYPE_LABEL,
   DEPT_TYPE_LABEL,
   GENDER_LABEL,
-  INST_TYPE_LABEL,
+  INST_BASIS_LABEL,
   OP_TYPE_LABEL,
   fromLabel,
 } from "../src/lib/enum-labels";
+import { defaultInstType } from "../src/lib/rules/comm-rules";
 import { calcExpireDue, formatDate, parseDate } from "../src/lib/rules/term";
 
 const EXCEL_PATH = path.join(__dirname, "..", "테이블 및 필드명(예시데이터 포함).xlsx");
@@ -159,22 +160,27 @@ async function main() {
   // 기준정보 모드에서는 총괄 계정만
   const users = mode === "base" ? allUsers.filter((u) => u.auth_id === "r01") : allUsers;
 
-  const comms = readSheet(wb, "TB_Comm").map((r) => ({
-    comm_id: req(r.comm_id, "comm_id"),
-    comm_name: req(r.comm_name, "comm_name"),
-    dept_id: req(r.dept_id, "dept_id"),
-    mng_user_id: req(r.mng_user_id, "mng_user_id"),
-    inst_type: fromLabel(INST_TYPE_LABEL, req(r.inst_type, "inst_type"), "inst_type"),
-    legal_1: text(r.legal_1),
-    legal_2: text(r.legal_2),
-    op_type: fromLabel(OP_TYPE_LABEL, req(r.op_type, "op_type"), "op_type"),
-    member_cap: int(r.member_cap, "member_cap"),
-    term_yr: int(r.term_yr, "term_yr"),
-    reappoint_num: int(r.reappoint_num, "reappoint_num"),
-    comm_activ: yn(r.comm_activ, "comm_activ"),
-    // 예시 위원회는 이미 운영 중인 공식 위원회로 보고 승인 상태로 넣는다 (승인자 정보 없음)
-    comm_approved: true,
-  }));
+  const comms = readSheet(wb, "TB_Comm").map((r) => {
+    // 예시 엑셀의 inst_type 열(법령·조례·기타)은 지금의 "설치근거"다. 설치유형(강행·임의)은 근거로 정한다
+    const inst_basis = fromLabel(INST_BASIS_LABEL, req(r.inst_type, "inst_type"), "inst_type");
+    return {
+      comm_id: req(r.comm_id, "comm_id"),
+      comm_name: req(r.comm_name, "comm_name"),
+      dept_id: req(r.dept_id, "dept_id"),
+      mng_user_id: req(r.mng_user_id, "mng_user_id"),
+      inst_basis,
+      inst_type: defaultInstType(inst_basis),
+      legal_1: text(r.legal_1),
+      legal_2: text(r.legal_2),
+      op_type: fromLabel(OP_TYPE_LABEL, req(r.op_type, "op_type"), "op_type"),
+      member_cap: int(r.member_cap, "member_cap"),
+      term_yr: int(r.term_yr, "term_yr"),
+      reappoint_num: int(r.reappoint_num, "reappoint_num"),
+      comm_activ: yn(r.comm_activ, "comm_activ"),
+      // 예시 위원회는 이미 운영 중인 공식 위원회로 보고 승인 상태로 넣는다 (승인자 정보 없음)
+      comm_approved: true,
+    };
+  });
   const termYrOf = new Map(comms.map((c) => [c.comm_id, c.term_yr]));
 
   const apPositions = readSheet(wb, "TB_Ap_Position").map((r) => ({

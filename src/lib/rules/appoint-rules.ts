@@ -65,10 +65,15 @@ export function reappointWarning(countSoFar: number, reappointNum: number): stri
   return null;
 }
 
-/** 한 명 더 위촉하면 정원을 넘는지 (넘어도 저장은 허용, 경고만) */
-export function capacityWarning(currentCount: number, memberCap: number): string | null {
+/**
+ * 한 명 더 위촉하면 정원을 넘는지 (넘어도 저장은 허용, 경고만)
+ * @param memberCap 정원(범위 정원이면 최대 정원)
+ * @param memberCapMin 범위 정원의 최소 정원 (고정 정원이면 생략·null)
+ */
+export function capacityWarning(currentCount: number, memberCap: number, memberCapMin: number | null = null): string | null {
   if (currentCount + 1 > memberCap) {
-    return `정원 ${memberCap}명을 넘습니다. 이번 위촉으로 ${currentCount + 1}명이 됩니다.`;
+    const label = memberCapMin === null ? "정원" : "최대 정원";
+    return `${label} ${memberCap}명을 넘습니다. 이번 위촉으로 ${currentCount + 1}명이 됩니다.`;
   }
   return null;
 }

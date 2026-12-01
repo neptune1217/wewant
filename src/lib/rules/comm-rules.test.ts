@@ -4,7 +4,11 @@ import {
   checkCommCreate,
   checkCommUpdate,
   commStatus,
+  capacityRangeError,
+  defaultInstType,
+  formatCapacity,
   isCountedComm,
+  isUnderCapacity,
   legalBasisError,
 } from "./comm-rules";
 import { AUTH_ADMIN, AUTH_DEPT, type Actor } from "./permission-rules";
@@ -61,7 +65,7 @@ describe("위원회 수정 허용 여부 — 담당자 한 사람 + 총괄", () 
   });
 });
 
-describe("설치유형별 근거 입력", () => {
+describe("설치근거별 근거 이름 입력", () => {
   it("법령이면 근거법령명 필수", () => {
     expect(legalBasisError("LAW", null, "조례명")).toEqual({
       field: "legal_1",
@@ -69,16 +73,47 @@ describe("설치유형별 근거 입력", () => {
     });
     expect(legalBasisError("LAW", "법령명", null)).toBeNull();
   });
-  it("조례면 근거조례규칙명 필수", () => {
-    expect(legalBasisError("ORDINANCE", "법령명", null)).toEqual({
-      field: "legal_2",
-      message: expect.stringMatching(/근거조례규칙명/),
-    });
-    expect(legalBasisError("ORDINANCE", null, "조례명")).toBeNull();
+  it("조례·규칙·훈령이면 근거 자치법규명 필수", () => {
+    for (const basis of ["ORDINANCE", "RULE", "DIRECTIVE"] as const) {
+      expect(legalBasisError(basis, "법령명", null)).toEqual({
+        field: "legal_2",
+        message: expect.stringMatching(/근거 자치법규명/),
+      });
+      expect(legalBasisError(basis, null, "자치법규명")).toBeNull();
+    }
   });
   it("기타면 둘 다 비워도 된다", () => {
     expect(legalBasisError("ETC", null, null)).toBeNull();
     expect(legalBasisError("ETC", "법령명", null)).toBeNull();
+  });
+});
+
+describe("설치유형 기본값 (기존 위원회 채움·예시 데이터용)", () => {
+  it("설치근거가 법령이면 강행, 나머지는 임의", () => {
+    expect(defaultInstType("LAW")).toBe("MANDATORY");
+    for (const basis of ["ORDINANCE", "RULE", "DIRECTIVE", "ETC"] as const) {
+      expect(defaultInstType(basis)).toBe("OPTIONAL");
+    }
+  });
+});
+
+describe("정원 — 한 숫자 또는 범위", () => {
+  it("고정 정원(최소 없음)은 문제없음", () => {
+    expect(capacityRangeError(null, 10)).toBeNull();
+  });
+  it("범위는 최소가 최대보다 작아야 한다", () => {
+    expect(capacityRangeError(6, 12)).toBeNull();
+    expect(capacityRangeError(12, 12)).toMatch(/작아야/);
+    expect(capacityRangeError(13, 12)).toMatch(/작아야/);
+  });
+  it("표시: 고정은 10명, 범위는 6~12명", () => {
+    expect(formatCapacity(null, 10)).toBe("10명");
+    expect(formatCapacity(6, 12)).toBe("6~12명");
+  });
+  it("정원 미달: 범위 정원이고 현원이 최소보다 적을 때만", () => {
+    expect(isUnderCapacity(5, 6)).toBe(true);
+    expect(isUnderCapacity(6, 6)).toBe(false);
+    expect(isUnderCapacity(0, null)).toBe(false);
   });
 });
 

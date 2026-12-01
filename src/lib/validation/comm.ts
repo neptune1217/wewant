@@ -2,7 +2,7 @@
  * 위원회 입력 규칙 (Zod). 화면의 폼과 서버 동작이 같은 규칙을 쓴다.
  */
 import { z } from "zod";
-import { legalBasisError } from "@/lib/rules/comm-rules";
+import { capacityRangeError, legalBasisError } from "@/lib/rules/comm-rules";
 
 /** 빈 칸은 null로 저장 */
 const optionalText = (max: number, label: string) =>
@@ -26,17 +26,31 @@ export const CommSchema = z
     comm_name: z.string().trim().min(1, "위원회명을 입력하세요.").max(100, "위원회명은 100자 이하입니다."),
     dept_id: z.string().trim().min(1, "소관부서를 고르세요."),
     mng_user_id: z.string().trim().min(1, "담당자를 고르세요."),
-    inst_type: z.enum(["LAW", "ORDINANCE", "ETC"], { message: "설치유형을 고르세요." }),
+    inst_basis: z.enum(["LAW", "ORDINANCE", "RULE", "DIRECTIVE", "ETC"], { message: "설치근거를 고르세요." }),
+    inst_type: z.enum(["MANDATORY", "OPTIONAL"], { message: "설치유형을 고르세요." }),
     legal_1: optionalText(200, "근거법령명"),
-    legal_2: optionalText(200, "근거조례규칙명"),
+    legal_2: optionalText(200, "근거 자치법규명"),
     op_type: z.enum(["STANDING", "NON_STANDING"], { message: "운영형태를 고르세요." }),
+    /** 정원 방식: 고정(한 숫자) / 범위(최소~최대). 저장하지 않고 member_cap_min을 정하는 데만 쓴다 */
+    cap_mode: z.enum(["FIXED", "RANGE"]).default("FIXED"),
     member_cap: intField("정원", 1, 500),
+    member_cap_min: z.preprocess((v) => (v === "" || v === undefined ? null : v), intField("최소 정원", 1, 500).nullable()).default(null),
     term_yr: intField("임기년수", 1, 10),
     reappoint_num: intField("연임 가능횟수", 0, 20),
   })
   .superRefine((v, ctx) => {
-    const err = legalBasisError(v.inst_type, v.legal_1, v.legal_2);
+    const err = legalBasisError(v.inst_basis, v.legal_1, v.legal_2);
     if (err) ctx.addIssue({ code: "custom", path: [err.field], message: err.message });
-  });
+    if (v.cap_mode === "RANGE") {
+      if (v.member_cap_min === null) {
+        ctx.addIssue({ code: "custom", path: ["member_cap_min"], message: "최소 정원을 입력하세요." });
+      } else {
+        const capErr = capacityRangeError(v.member_cap_min, v.member_cap);
+        if (capErr) ctx.addIssue({ code: "custom", path: ["member_cap_min"], message: capErr });
+      }
+    }
+  })
+  // 고정 정원이면 최소 정원은 비운다. cap_mode는 DB에 없는 칸이라 뺀다
+  .transform(({ cap_mode, ...v }) => ({ ...v, member_cap_min: cap_mode === "RANGE" ? v.member_cap_min : null }));
 
 export type CommInput = z.infer<typeof CommSchema>;

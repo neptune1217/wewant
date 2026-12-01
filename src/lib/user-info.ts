@@ -6,7 +6,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { AUDIT_ACTION_LABEL } from "@/lib/enum-labels";
-import { commStatus, COMM_STATUS_LABEL } from "@/lib/rules/comm-rules";
+import { commStatus, COMM_STATUS_LABEL, formatCapacity } from "@/lib/rules/comm-rules";
 
 const TABLE_LABEL: Record<string, string> = {
   TB_Comm: "위원회",
@@ -54,7 +54,7 @@ export async function loadUserProfile(userId: string): Promise<UserProfile | nul
   };
 }
 
-export type ManagedComm = { commId: string; commName: string; statusLabel: string; memberCount: number; memberCap: number };
+export type ManagedComm = { commId: string; commName: string; statusLabel: string; memberCount: number; /** 정원 표시 ("10명" 또는 "6~12명") */ capacityLabel: string };
 
 /** 그 사용자가 담당자(mng_user_id)인 위원회 — 비활성 위원회도 포함 */
 export async function loadManagedComms(userId: string): Promise<ManagedComm[]> {
@@ -66,6 +66,7 @@ export async function loadManagedComms(userId: string): Promise<ManagedComm[]> {
       comm_activ: true,
       comm_approved: true,
       member_cap: true,
+      member_cap_min: true,
       _count: { select: { appoints: { where: { appoint_activ: true } } } },
     },
     orderBy: [{ comm_activ: "desc" }, { comm_name: "asc" }],
@@ -75,7 +76,7 @@ export async function loadManagedComms(userId: string): Promise<ManagedComm[]> {
     commName: c.comm_name,
     statusLabel: COMM_STATUS_LABEL[commStatus({ active: c.comm_activ, approved: c.comm_approved })],
     memberCount: c._count.appoints,
-    memberCap: c.member_cap,
+    capacityLabel: formatCapacity(c.member_cap_min, c.member_cap),
   }));
 }
 

@@ -12,15 +12,17 @@ import {
   APPOINT_TYPE_LABEL,
   END_REASON_LABEL,
   GENDER_LABEL,
+  INST_BASIS_LABEL,
   INST_TYPE_LABEL,
   OP_TYPE_LABEL,
 } from "@/lib/enum-labels";
 import { canEditPerson, canRequestAccess, getCommAccess, isAdmin, todayKST, type CurrentUser } from "@/lib/permissions";
 import { reappointCount, type AppointLite } from "@/lib/rules/appoint-rules";
-import { commStatus } from "@/lib/rules/comm-rules";
+import { commStatus, formatCapacity, isUnderCapacity } from "@/lib/rules/comm-rules";
+import { appointDeletePlan } from "@/lib/rules/delete-rules";
 import { dDay, formatDate } from "@/lib/rules/term";
 import { Roster, type RosterRow } from "./roster";
-import { loadCommFormOptions } from "../comm-options";
+import { loadCommFormOptions, toCommEditPayload } from "../comm-options";
 import { CommStatusBadge } from "../comm-status-badge";
 import { AccessRequestPanel } from "./access-request-panel";
 import { CommDetailActions } from "./comm-detail-actions";
@@ -63,11 +65,17 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
     ["위원회 코드", comm.comm_id],
     ["소관부서", dept],
     ["담당자", `${comm.mng_user.user_name} (${comm.mng_user.dept.dept_name}, 내선 ${comm.mng_user.phone})`],
+    ["설치근거", INST_BASIS_LABEL[comm.inst_basis]],
     ["설치유형", INST_TYPE_LABEL[comm.inst_type]],
     ["근거법령", comm.legal_1 ?? "-"],
-    ["근거조례·규칙", comm.legal_2 ?? "-"],
+    ["근거 자치법규", comm.legal_2 ?? "-"],
     ["운영형태", OP_TYPE_LABEL[comm.op_type]],
-    ["현원 / 정원", `${comm._count.appoints}명 / ${comm.member_cap}명`],
+    [
+      "현원 / 정원",
+      `${comm._count.appoints}명 / ${formatCapacity(comm.member_cap_min, comm.member_cap)}${
+        comm.comm_activ && isUnderCapacity(comm._count.appoints, comm.member_cap_min) ? " (정원 미달)" : ""
+      }`,
+    ],
     ["임기", `${comm.term_yr}년`],
     ["연임 가능횟수", comm.reappoint_num === 0 ? "연임 불가" : `${comm.reappoint_num}회`],
     [
@@ -95,22 +103,11 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
             isAdmin={isAdmin(user)}
             status={status}
             formOptions={formOptions}
-            current={{
-              id: comm.comm_id,
-              comm_name: comm.comm_name,
-              dept_id: comm.dept_id,
-              mng_user_id: comm.mng_user_id,
-              inst_type: comm.inst_type,
-              legal_1: comm.legal_1,
-              legal_2: comm.legal_2,
-              op_type: comm.op_type,
-              member_cap: comm.member_cap,
-              term_yr: comm.term_yr,
-              reappoint_num: comm.reappoint_num,
-            }}
+            current={toCommEditPayload(comm)}
             currentLabels={{ dept: comm.dept.dept_name, manager: comm.mng_user.user_name }}
             name={comm.comm_name}
             memberCount={comm._count.appoints}
+            appointTotal={await prisma.tB_Appoint.count({ where: { comm_id: comm.comm_id } })}
           />
           )
         }
@@ -215,6 +212,26 @@ async function loadRosterRows(commId: string, user: CurrentUser, canEdit: boolea
     commsByPerson.set(a.pos.person_id, list);
   }
 
+  // 삭제(잘못 입력) 가능: 같은 위원회·같은 인물의 가장 최근 건만
+  const deletable = new Map<string, boolean>(); // 위촉 건 → 삭제하면 앞 건을 되살리는지
+  if (canEdit) {
+    for (const pid of personIds) {
+      const chain = appoints
+        .filter((a) => a.pos.person_id === pid)
+        .map((a) => ({
+          appointId: a.appoint_id,
+          kind: a.appoint_kind,
+          start: a.appoint_start,
+          active: a.appoint_activ,
+          endReason: a.end_reason,
+        }));
+      for (const c of chain) {
+        const plan = appointDeletePlan(chain, c.appointId);
+        if (!("error" in plan)) deletable.set(c.appointId, plan.restoreId !== null);
+      }
+    }
+  }
+
   return appoints.map((a) => {
     const person = a.pos.person;
     const editable = canEdit && canEditPerson(user, commsByPerson.get(person.person_id) ?? []);
@@ -240,6 +257,8 @@ async function loadRosterRows(commId: string, user: CurrentUser, canEdit: boolea
       activeValue: a.appoint_activ ? "Y" : "N",
       dday: a.appoint_activ && a.expire_due ? dDay(a.expire_due, today) : null,
       reappointCount: reappointCount(lites, commId, person.person_id, a.appoint_id),
+      canDelete: deletable.has(a.appoint_id),
+      restoresPrev: deletable.get(a.appoint_id) ?? false,
       dup: dup.get(person.person_id),
       person: canEdit
         ? {

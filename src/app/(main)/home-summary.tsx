@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { COLORS } from "@/lib/chart-colors";
 import type { CommSummary, Dashboard } from "@/lib/dashboard";
+import { formatCapacity, isUnderCapacity } from "@/lib/rules/comm-rules";
 import { cn } from "@/lib/utils";
 
 type Part = { name: string; count: number; pct: number; color: string };
@@ -43,19 +44,25 @@ function SplitBar({ label, left, right }: { label: string; left: Part; right: Pa
   );
 }
 
-/** 정원 대비 현원 막대 (정원을 넘으면 빨강) */
-function CapacityBar({ current, cap }: { current: number; cap: number }) {
+/** 정원 대비 현원 막대 (최대 정원을 넘으면 빨강, 범위 정원의 최소에 못 미치면 주황 글자) */
+function CapacityBar({ current, cap, capMin }: { current: number; cap: number; capMin: number | null }) {
   const pct = cap === 0 ? 0 : Math.min(100, Math.round((current / cap) * 100));
   const over = current > cap;
+  const under = isUnderCapacity(current, capMin);
   return (
     <div className="flex flex-col gap-1">
       <div className="flex justify-between text-xs text-muted-foreground">
         <span>정원 대비 현원</span>
-        <span className={cn(over && "font-medium text-destructive")}>
-          {current} / {cap}명{over ? " (정원 초과)" : ""}
+        <span className={cn(over && "font-medium text-destructive", under && "font-medium text-warning")}>
+          {current} / {formatCapacity(capMin, cap)}
+          {over ? " (정원 초과)" : under ? " (정원 미달)" : ""}
         </span>
       </div>
-      <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`현원 ${current}명, 정원 ${cap}명`}>
+      <div
+        className="h-2.5 overflow-hidden rounded-full bg-muted"
+        role="img"
+        aria-label={`현원 ${current}명, 정원 ${formatCapacity(capMin, cap)}`}
+      >
         <div className={cn("h-full", over ? "bg-destructive" : "bg-primary")} style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -73,7 +80,7 @@ function CommCard({ c }: { c: CommSummary }) {
         {!c.approved && <Badge variant="outline">승인 대기</Badge>}
       </div>
       <div className="flex flex-col gap-2.5">
-        <CapacityBar current={r.total} cap={c.memberCap} />
+        <CapacityBar current={r.total} cap={c.memberCap} capMin={c.memberCapMin} />
         <SplitBar
           label="성별"
           left={{ name: "남", count: r.male, pct: r.malePct, color: COLORS.male }}

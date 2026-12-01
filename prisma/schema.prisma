@@ -21,10 +21,19 @@ enum DeptType {
   BUSEO @map("부서")
 }
 
-enum InstType {
+/// 설치근거
+enum InstBasis {
   LAW       @map("법령")
   ORDINANCE @map("조례")
+  RULE      @map("규칙")
+  DIRECTIVE @map("훈령")
   ETC       @map("기타")
+}
+
+/// 설치유형
+enum InstType {
+  MANDATORY @map("강행")
+  OPTIONAL  @map("임의")
 }
 
 enum OpType {
@@ -200,11 +209,19 @@ model TB_Comm {
   comm_name     String
   dept_id       String
   mng_user_id   String
-  inst_type     InstType
-  legal_1       String?
-  legal_2       String?
-  op_type       OpType
-  member_cap    Int
+  /// 설치근거 (법령·조례·규칙·훈령·기타)
+  inst_basis     InstBasis
+  /// 설치유형 (강행·임의)
+  inst_type      InstType
+  /// 근거법령명 (설치근거 법령이면 필수)
+  legal_1        String?
+  /// 근거 자치법규명 (설치근거 조례·규칙·훈령이면 필수)
+  legal_2        String?
+  op_type        OpType
+  /// 정원. 범위 정원이면 최대 정원
+  member_cap     Int
+  /// 범위 정원의 최소 정원. 고정 정원이면 null
+  member_cap_min Int?
   term_yr       Int
   reappoint_num Int
   comm_activ    Boolean   @default(true)

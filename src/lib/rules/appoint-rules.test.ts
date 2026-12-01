@@ -114,6 +114,10 @@ describe("정원 초과 경고 (차단하지 않음)", () => {
   it("정원이 찼을 때 한 명 더 → 경고", () => {
     expect(capacityWarning(10, 10)).toMatch(/정원 10명/);
   });
+  it("범위 정원이면 최대 정원을 넘을 때 경고", () => {
+    expect(capacityWarning(11, 12, 6)).toBeNull();
+    expect(capacityWarning(12, 12, 6)).toMatch(/최대 정원 12명/);
+  });
 });
 
 describe("같은 위원회에 같은 인물이 이미 재임 중인지", () => {

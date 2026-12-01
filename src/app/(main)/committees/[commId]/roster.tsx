@@ -1,7 +1,7 @@
 "use client";
 
 /** 위원 명부 — 재임/해촉, 소속직위, 위원회 내 직위, 위촉유형·구분, 위촉일, 만료 예정일, D-day, 연임횟수 */
-import { ArrowRightLeft, Briefcase, MoreHorizontal, RefreshCw, UserMinus, UserPen } from "lucide-react";
+import { ArrowRightLeft, Briefcase, MoreHorizontal, RefreshCw, Trash2, UserMinus, UserPen } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +13,7 @@ import { useState } from "react";
 import { DupWarningIcon, type DupWarningInfo } from "@/components/dup-warning-icon";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn } from "@/components/data-table/data-table-features";
+import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { FormDialog } from "@/components/form/form-dialog";
 import { FormField, SelectField } from "@/components/form/form-field";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDate, nextTermDates, parseDate } from "@/lib/rules/term";
 import { cn } from "@/lib/utils";
-import { changeAffiliation, changeApposition, dismissAppoint, reappoint } from "./appoint-actions";
+import { changeAffiliation, changeApposition, deleteAppoint, dismissAppoint, reappoint } from "./appoint-actions";
 import { NewAppointDialog, PositionPicker } from "./new-appoint-dialog";
 import { updatePerson, type PersonHit } from "./person-actions";
 import { PersonFields, type PersonValues } from "./person-fields";
@@ -61,6 +62,10 @@ export type RosterRow = {
   activeValue: "Y" | "N";
   dday: number | null;
   reappointCount: number;
+  /** 삭제(잘못 입력) 가능 — 같은 위원회·같은 인물의 가장 최근 건 (편집 권한이 있을 때만 true) */
+  canDelete: boolean;
+  /** 삭제하면 바로 앞 건(연임·직위변경 전)을 재임 중으로 되돌리는지 */
+  restoresPrev: boolean;
   /** 중복위촉 요약 (위촉직 4개 이상이면 경고 아이콘) */
   dup?: DupWarningInfo;
   /** 편집 권한이 있을 때만 채운다 */
@@ -85,7 +90,7 @@ function DdayBadge({ dday }: { dday: number | null }) {
 
 type Dialog =
   | { kind: "new" }
-  | { kind: "dismiss" | "reappoint" | "appos" | "pos" | "person"; row: RosterRow }
+  | { kind: "dismiss" | "reappoint" | "appos" | "pos" | "person" | "delete"; row: RosterRow }
   | null;
 
 export function Roster({
@@ -201,13 +206,16 @@ export function Roster({
                           <UserPen aria-hidden /> 인물 수정
                         </DropdownMenuItem>
                       )}
+                      {(r.active || r.canDelete) && <DropdownMenuSeparator />}
                       {r.active && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: "dismiss", row: r })}>
-                            <UserMinus aria-hidden /> 해촉
-                          </DropdownMenuItem>
-                        </>
+                        <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: "dismiss", row: r })}>
+                          <UserMinus aria-hidden /> 해촉
+                        </DropdownMenuItem>
+                      )}
+                      {r.canDelete && (
+                        <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: "delete", row: r })}>
+                          <Trash2 aria-hidden /> 삭제(잘못 입력)
+                        </DropdownMenuItem>
                       )}
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -256,6 +264,7 @@ export function Roster({
           )}
           {dialog && dialog.kind === "pos" && <AffiliationDialog row={dialog.row} onOpenChange={close} />}
           {dialog && dialog.kind === "person" && <PersonEditDialog row={dialog.row} onOpenChange={close} />}
+          {dialog && dialog.kind === "delete" && <DeleteAppointDialog row={dialog.row} onOpenChange={close} />}
         </>
       )}
     </>
@@ -398,5 +407,33 @@ function PersonEditDialog({ row, onOpenChange }: { row: RosterRow; onOpenChange:
       <input type="hidden" name="person_id" value={row.personId} />
       <PersonFields current={row.personEdit} />
     </FormDialog>
+  );
+}
+
+/** 삭제(잘못 입력) 확인 — 실제로 그만둔 경우는 해촉을 쓰도록 안내한다 */
+function DeleteAppointDialog({ row, onOpenChange }: { row: RosterRow; onOpenChange: (o: boolean) => void }) {
+  return (
+    <ConfirmDialog
+      open
+      onOpenChange={onOpenChange}
+      title="위촉 건 삭제 (잘못 입력)"
+      description={
+        <div className="flex flex-col gap-2">
+          <p>
+            <b>{row.name}</b> 님의 {row.apposName} 위촉 건({row.start}, {row.kindLabel})을 <b>완전히 삭제</b>합니다.
+            삭제하면 되돌릴 수 없습니다(무엇을 지웠는지는 변경 이력에 남습니다).
+          </p>
+          {row.restoresPrev && (
+            <p>이 건을 만들기 전의 위촉 건이 다시 &lsquo;재임 중&rsquo;으로 돌아갑니다.</p>
+          )}
+          <p className="text-muted-foreground">
+            잘못 입력한 경우에만 삭제하세요. 실제로 위촉되었다가 그만둔 경우는 &lsquo;해촉&rsquo;으로 처리해야 기록이 남습니다.
+          </p>
+        </div>
+      }
+      confirmLabel="삭제"
+      destructive
+      onConfirm={() => deleteAppoint(row.appointId)}
+    />
   );
 }

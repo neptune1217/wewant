@@ -35,21 +35,45 @@ export function checkCommUpdate(
   return null;
 }
 
-export type InstTypeCode = "LAW" | "ORDINANCE" | "ETC";
+/** 설치근거 (법령·조례·규칙·훈령·기타) */
+export type InstBasisCode = "LAW" | "ORDINANCE" | "RULE" | "DIRECTIVE" | "ETC";
+/** 설치유형 (강행·임의) */
+export type InstTypeCode = "MANDATORY" | "OPTIONAL";
 
-/** 설치유형별 근거 필수 입력: 법령 → 근거법령명, 조례 → 근거조례규칙명, 기타 → 선택 */
+/** 설치근거별 근거 이름 필수 입력: 법령 → 근거법령명, 조례·규칙·훈령 → 근거 자치법규명, 기타 → 선택 */
 export function legalBasisError(
-  instType: InstTypeCode,
+  basis: InstBasisCode,
   legal1: string | null,
   legal2: string | null,
 ): { field: "legal_1" | "legal_2"; message: string } | null {
-  if (instType === "LAW" && !legal1) {
-    return { field: "legal_1", message: "설치유형이 법령이면 근거법령명을 입력하세요." };
+  if (basis === "LAW" && !legal1) {
+    return { field: "legal_1", message: "설치근거가 법령이면 근거법령명을 입력하세요." };
   }
-  if (instType === "ORDINANCE" && !legal2) {
-    return { field: "legal_2", message: "설치유형이 조례면 근거조례규칙명을 입력하세요." };
+  if ((basis === "ORDINANCE" || basis === "RULE" || basis === "DIRECTIVE") && !legal2) {
+    return { field: "legal_2", message: "설치근거가 조례·규칙·훈령이면 근거 자치법규명을 입력하세요." };
   }
   return null;
+}
+
+/** 설치유형 기본값: 법령이면 강행, 나머지는 임의 (기존 위원회 채움·예시 데이터용) */
+export function defaultInstType(basis: InstBasisCode): InstTypeCode {
+  return basis === "LAW" ? "MANDATORY" : "OPTIONAL";
+}
+
+/** 정원 범위 확인. min이 null이면 고정 정원(max명). 문제가 없으면 null */
+export function capacityRangeError(min: number | null, max: number): string | null {
+  if (min !== null && min >= max) return "최소 정원은 최대 정원보다 작아야 합니다.";
+  return null;
+}
+
+/** 정원 표시: 고정 "10명", 범위 "6~12명" */
+export function formatCapacity(min: number | null, max: number): string {
+  return min === null ? `${max}명` : `${min}~${max}명`;
+}
+
+/** 정원 미달: 범위 정원이고 현원이 최소 정원보다 적을 때 (표시만, 저장은 막지 않는다) */
+export function isUnderCapacity(currentCount: number, min: number | null): boolean {
+  return min !== null && currentCount < min;
 }
 
 /**

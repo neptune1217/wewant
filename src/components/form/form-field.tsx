@@ -16,16 +16,27 @@ export function FormField({
   name,
   label,
   hint,
+  required = false,
   children,
 }: {
   name: string;
   label: string;
   hint?: string;
+  /** 필수 입력 칸이면 이름 옆에 빨간 * 표시 */
+  required?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={name}>{label}</Label>
+      <Label htmlFor={name}>
+        {label}
+        {required && (
+          <span className="-ml-1 text-destructive" aria-hidden>
+            *
+          </span>
+        )}
+        {required && <span className="sr-only">(필수)</span>}
+      </Label>
       {children}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       <FieldError name={name} />

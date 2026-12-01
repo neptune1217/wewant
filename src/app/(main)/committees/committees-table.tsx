@@ -22,12 +22,16 @@ export type CommRow = {
   mngName: string;
   /** 내가 담당자인가 (필터용) */
   mine: "Y" | "N";
+  instBasis: string;
+  instBasisLabel: string;
   instType: string;
   instTypeLabel: string;
   opType: string;
   opTypeLabel: string;
   /** "현원 / 정원" */
   capacity: string;
+  /** 범위 정원인데 현원이 최소보다 적음 */
+  underCapacity: boolean;
   status: "ACTIVE" | "PENDING" | "INACTIVE";
   active: boolean;
   canView: boolean;
@@ -83,9 +87,20 @@ export function CommitteesTable({
     },
     { accessorKey: "deptId", header: "소관부서", filterFn: "equalsString", cell: ({ row }) => row.original.deptLabel },
     { accessorKey: "mngName", header: "담당자" },
+    { accessorKey: "instBasis", header: "설치근거", filterFn: "equalsString", cell: ({ row }) => row.original.instBasisLabel },
     { accessorKey: "instType", header: "설치유형", filterFn: "equalsString", cell: ({ row }) => row.original.instTypeLabel },
     { accessorKey: "opType", header: "운영형태", filterFn: "equalsString", cell: ({ row }) => row.original.opTypeLabel },
-    { accessorKey: "capacity", header: "현원/정원", enableSorting: false },
+    {
+      accessorKey: "capacity",
+      header: "현원/정원",
+      enableSorting: false,
+      cell: ({ row }) => (
+        <span className="inline-flex items-center gap-1.5 tabular-nums">
+          {row.original.capacity}
+          {row.original.underCapacity && <Badge variant="warning">미달</Badge>}
+        </span>
+      ),
+    },
     { accessorKey: "mine", header: "담당", filterFn: "equalsString", enableSorting: false, enableGlobalFilter: false },
     {
       accessorKey: "status",
@@ -134,12 +149,22 @@ export function CommitteesTable({
         filters={[
           { columnId: "deptId", label: "소관부서", options: deptFilterOptions },
           {
-            columnId: "instType",
-            label: "설치유형",
+            columnId: "instBasis",
+            label: "설치근거",
             options: [
               { value: "LAW", label: "법령" },
               { value: "ORDINANCE", label: "조례" },
+              { value: "RULE", label: "규칙" },
+              { value: "DIRECTIVE", label: "훈령" },
               { value: "ETC", label: "기타" },
+            ],
+          },
+          {
+            columnId: "instType",
+            label: "설치유형",
+            options: [
+              { value: "MANDATORY", label: "강행" },
+              { value: "OPTIONAL", label: "임의" },
             ],
           },
           {

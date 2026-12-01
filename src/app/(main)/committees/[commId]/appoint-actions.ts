@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * 위촉(TB_Appoint) 업무 흐름 — 신규 위촉, 해촉, 연임, 위원회 내 직위 변경, 소속직위 변경
+ * 위촉(TB_Appoint) 업무 흐름 — 신규 위촉, 해촉, 연임, 위원회 내 직위 변경, 소속직위 변경, 삭제(잘못 입력)
  * - 권한: 그 위원회의 담당자 본인과 총괄만 (canEditComm)
  * - 정원 초과·연임 가능횟수 초과·중복위촉(위촉직 4개 이상)은 경고만 하고, 확인하면 저장한다
  * - 소속직위 변경은 TB_Pos 행을 고치지 않고 위촉 건의 pos_id만 바꾼다 (데이터모델 "직위 변경 규칙")
@@ -21,6 +21,7 @@ import {
   shouldDeactivatePos,
   type AppointLite,
 } from "@/lib/rules/appoint-rules";
+import { appointDeletePlan, orphanCleanup } from "@/lib/rules/delete-rules";
 import { newAppointDupWarning } from "@/lib/rules/duplicate-rules";
 import { nextTermDates, positionChangeDates, resolveExpireDue } from "@/lib/rules/term";
 import {
@@ -107,7 +108,7 @@ export async function createAppoint(_prev: unknown, formData: FormData): Promise
       currentAppointedCount(pos.person_id),
     ]);
     const warnings = [
-      capacityWarning(currentCount, comm.member_cap),
+      capacityWarning(currentCount, comm.member_cap, comm.member_cap_min),
       newAppointDupWarning(dupCount, input.appoint_type),
     ].filter((w): w is string => !!w);
     if (warnings.length && !input.confirm_warnings) return needsConfirm(warnings);
@@ -362,6 +363,112 @@ export async function changeAffiliation(_prev: unknown, formData: FormData): Pro
       deactivatedOld
         ? "소속직위를 바꿨습니다. 더 이상 쓰이지 않는 이전 소속직위는 비활성화했습니다."
         : "소속직위를 바꿨습니다. 다른 위원회의 표시는 그대로입니다.",
+    );
+  });
+}
+
+/**
+ * 삭제(잘못 입력) — 같은 위원회·같은 인물의 가장 최근 건만 행을 지운다.
+ * 연임·직위변경 건이면 그 건을 만들며 끝냈던 바로 앞 건을 다시 재임 중으로 되돌린다.
+ * 지운 뒤 아무도 쓰지 않는 소속직위, 위촉 건이 하나도 남지 않은 인물도 함께 지운다.
+ * 실제로 위촉됐다가 그만둔 경우는 삭제가 아니라 해촉한다.
+ */
+export async function deleteAppoint(appointId: string): Promise<ActionResult> {
+  return userAction(async (actor) => {
+    const before = await prisma.tB_Appoint.findUnique({
+      where: { appoint_id: appointId },
+      include: { comm: true, pos: { include: { person: true } } },
+    });
+    if (!before) return fail("위촉 건을 찾을 수 없습니다.");
+    assertPermission(canEditComm(actor, { mngUserId: before.comm.mng_user_id }), NO_PERMISSION);
+
+    const personId = before.pos.person_id;
+    const chain = await prisma.tB_Appoint.findMany({
+      where: { comm_id: before.comm_id, pos: { person_id: personId } },
+      select: { appoint_id: true, appoint_kind: true, appoint_start: true, appoint_activ: true, end_reason: true },
+    });
+    const plan = appointDeletePlan(
+      chain.map((a) => ({
+        appointId: a.appoint_id,
+        kind: a.appoint_kind,
+        start: a.appoint_start,
+        active: a.appoint_activ,
+        endReason: a.end_reason,
+      })),
+      appointId,
+    );
+    if ("error" in plan) return fail(plan.error);
+
+    let cleaned = { deletePos: false, deletePerson: false };
+    await prisma.$transaction(async (tx) => {
+      await tx.tB_Appoint.delete({ where: { appoint_id: appointId } });
+      const { comm: _c, pos: _p, ...beforeRow } = before;
+      await writeAudit(tx, {
+        userId: actor.userId,
+        action: AuditAction.DELETE,
+        table: TABLE,
+        targetId: appointId,
+        before: { ...beforeRow, person_id: personId },
+        note: plan.restoreId ? `완전 삭제(잘못 입력), 앞 건 ${plan.restoreId}을 재임 중으로 되돌림` : "완전 삭제(잘못 입력)",
+      });
+
+      // 연임·직위변경 되돌리기: 앞 건을 다시 재임 중으로
+      if (plan.restoreId) {
+        const prev = await tx.tB_Appoint.findUniqueOrThrow({ where: { appoint_id: plan.restoreId } });
+        const restored = await tx.tB_Appoint.update({
+          where: { appoint_id: plan.restoreId },
+          data: { appoint_end: null, end_reason: null, appoint_activ: true },
+        });
+        await writeAudit(tx, {
+          userId: actor.userId,
+          action: AuditAction.UPDATE,
+          table: TABLE,
+          targetId: plan.restoreId,
+          before: prev,
+          after: restored,
+          note: `다음 건 ${appointId} 삭제로 재임 중으로 되돌림`,
+        });
+      }
+
+      // 남은 참조가 없는 소속직위·인물 정리
+      const [posRefs, personRefs] = await Promise.all([
+        tx.tB_Appoint.count({ where: { pos_id: before.pos_id } }),
+        tx.tB_Appoint.count({ where: { pos: { person_id: personId } } }),
+      ]);
+      cleaned = orphanCleanup({ posRefs, personRefs });
+      if (cleaned.deletePerson) {
+        const positions = await tx.tB_Pos.findMany({ where: { person_id: personId } });
+        await tx.tB_Pos.deleteMany({ where: { person_id: personId } });
+        await tx.tB_Person.delete({ where: { person_id: personId } });
+        await writeAudit(tx, {
+          userId: actor.userId,
+          action: AuditAction.DELETE,
+          table: "TB_Person",
+          targetId: personId,
+          before: { ...before.pos.person, positions },
+          note: "완전 삭제(잘못 입력한 위촉 건과 함께, 남은 위촉 기록 없음)",
+        });
+      } else if (cleaned.deletePos) {
+        await tx.tB_Pos.delete({ where: { pos_id: before.pos_id } });
+        const { person: _person, ...posRow } = before.pos;
+        await writeAudit(tx, {
+          userId: actor.userId,
+          action: AuditAction.DELETE,
+          table: "TB_Pos",
+          targetId: before.pos_id,
+          before: posRow,
+          note: "완전 삭제(잘못 입력한 위촉 건과 함께, 남은 위촉 기록 없음)",
+        });
+      }
+    });
+    refresh(before.comm_id);
+    const name = before.pos.person.person_name;
+    return ok(
+      plan.restoreId
+        ? `${name} 님의 잘못 입력한 건을 삭제하고, 바로 앞 건을 재임 중으로 되돌렸습니다.`
+        : cleaned.deletePerson
+          ? `${name} 님의 위촉 건을 삭제했습니다. 남은 위촉 기록이 없어 인물 정보도 함께 지웠습니다.`
+          : `${name} 님의 위촉 건을 삭제했습니다.`,
     );
   });
 }

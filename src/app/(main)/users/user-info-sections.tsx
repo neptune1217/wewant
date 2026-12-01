@@ -39,7 +39,7 @@ export function ManagedCommList({ comms }: { comms: ManagedComm[] }) {
                 {c.commName}
               </Link>
               <span className="flex items-center gap-2 text-muted-foreground">
-                현원 {c.memberCount} / {c.memberCap}명
+                현원 {c.memberCount}명 / 정원 {c.capacityLabel}
                 <Badge variant={c.statusLabel === "운영 중" ? "secondary" : "outline"}>{c.statusLabel}</Badge>
               </span>
             </li>

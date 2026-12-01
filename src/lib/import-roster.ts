@@ -73,7 +73,7 @@ export async function readRosterWorkbook(data: ArrayBuffer): Promise<{ rows: Raw
 export async function checkRoster(commId: string, rawRows: RawRow[]): Promise<ImportResult> {
   const comm = await prisma.tB_Comm.findUniqueOrThrow({
     where: { comm_id: commId },
-    select: { term_yr: true, member_cap: true, _count: { select: { appoints: { where: { appoint_activ: true } } } } },
+    select: { term_yr: true, member_cap: true, member_cap_min: true, _count: { select: { appoints: { where: { appoint_activ: true } } } } },
   });
   const names = [...new Set(rawRows.map((r) => cellText(r.cells.name)).filter(Boolean))];
   const [appos, persons] = await Promise.all([
@@ -104,6 +104,7 @@ export async function checkRoster(commId: string, rawRows: RawRow[]): Promise<Im
   return validateImport(rawRows, {
     termYr: comm.term_yr,
     memberCap: comm.member_cap,
+    memberCapMin: comm.member_cap_min,
     activeCount: comm._count.appoints,
     appos: new Map(appos.map((a) => [a.appos_name, a.appos_id])),
     persons: persons.map((p) => ({

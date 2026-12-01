@@ -10,6 +10,7 @@ import {
   DeptType,
   EndReason,
   Gender,
+  InstBasis,
   InstType,
   OpType,
   ReqStatus,
@@ -17,11 +18,15 @@ import {
 
 export const DEPT_TYPE_LABEL = { [DeptType.GUKSO]: "국소", [DeptType.BUSEO]: "부서" } as const;
 
-export const INST_TYPE_LABEL = {
-  [InstType.LAW]: "법령",
-  [InstType.ORDINANCE]: "조례",
-  [InstType.ETC]: "기타",
+export const INST_BASIS_LABEL = {
+  [InstBasis.LAW]: "법령",
+  [InstBasis.ORDINANCE]: "조례",
+  [InstBasis.RULE]: "규칙",
+  [InstBasis.DIRECTIVE]: "훈령",
+  [InstBasis.ETC]: "기타",
 } as const;
+
+export const INST_TYPE_LABEL = { [InstType.MANDATORY]: "강행", [InstType.OPTIONAL]: "임의" } as const;
 
 export const OP_TYPE_LABEL = { [OpType.STANDING]: "상설", [OpType.NON_STANDING]: "비상설" } as const;
 

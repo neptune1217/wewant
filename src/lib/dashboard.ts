@@ -16,7 +16,10 @@ export type CommSummary = {
   commId: string;
   commName: string;
   approved: boolean;
+  /** 정원(범위 정원이면 최대 정원) */
   memberCap: number;
+  /** 범위 정원의 최소 정원 (고정 정원이면 null) */
+  memberCapMin: number | null;
   ratios: Ratios;
 };
 
@@ -47,6 +50,7 @@ export async function loadDashboard(user: CurrentUser): Promise<Dashboard> {
       mng_user_id: true,
       comm_approved: true,
       member_cap: true,
+      member_cap_min: true,
       appoints: {
         where: { appoint_activ: true },
         select: {
@@ -69,6 +73,7 @@ export async function loadDashboard(user: CurrentUser): Promise<Dashboard> {
     commName: c.comm_name,
     approved: c.comm_approved,
     memberCap: c.member_cap,
+    memberCapMin: c.member_cap_min,
     ratios: memberRatios(
       c.appoints.map((a) => ({ gender: a.pos.person.person_gender, isPublic: a.pos.person.is_public })),
     ),

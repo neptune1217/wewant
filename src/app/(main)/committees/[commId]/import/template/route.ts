@@ -6,6 +6,7 @@ import ExcelJS from "exceljs";
 import { prisma } from "@/lib/db";
 import { ROSTER_SHEET } from "@/lib/import-roster";
 import { canEditComm, requireUser } from "@/lib/permissions";
+import { formatCapacity } from "@/lib/rules/comm-rules";
 import { IMPORT_COLUMNS, MAX_IMPORT_ROWS } from "@/lib/rules/import-rules";
 
 const LISTS: Partial<Record<(typeof IMPORT_COLUMNS)[number]["key"], string[]>> = {
@@ -65,7 +66,10 @@ export async function GET(_request: Request, { params }: RouteContext<"/committe
   guide.addRow({});
   guide.addRow({ k: "위원회", v: `${comm.comm_name} (${comm.comm_id})` });
   guide.addRow({ k: "임기", v: `${comm.term_yr}년 — 만료 예정일을 비우면 위촉일 + ${comm.term_yr}년 − 1일` });
-  guide.addRow({ k: "정원", v: `${comm.member_cap}명 (넘어도 반영되며 경고만 표시)` });
+  guide.addRow({
+    k: "정원",
+    v: `${formatCapacity(comm.member_cap_min, comm.member_cap)} (${comm.member_cap_min === null ? "" : "최대 "}정원을 넘어도 반영되며 경고만 표시)`,
+  });
   guide.addRow({ k: "위원회 내 직위", v: appos.map((a) => a.appos_name).join(", ") });
   guide.addRow({});
   guide.addRow({ k: "주의", v: `재임 중인 위원만 올립니다. 연임 이력은 화면에서 처리하세요. 한 번에 ${MAX_IMPORT_ROWS}행까지.` });

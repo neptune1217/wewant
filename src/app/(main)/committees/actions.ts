@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * 위원회(TB_Comm) 등록·수정·비활성화·승인
+ * 위원회(TB_Comm) 등록·수정·비활성화·삭제(잘못 입력)·승인
  * - 편집은 담당자 본인과 총괄만 (서버에서 checkCommUpdate / canEditComm으로 판정)
  * - 부서 계정이 등록하면 승인 대기, 총괄이 승인
  * - 담당자 변경은 총괄만
@@ -13,6 +13,7 @@ import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertPermission, canEditComm } from "@/lib/permissions";
 import { approvedOnCreate, checkCommCreate, checkCommUpdate } from "@/lib/rules/comm-rules";
+import { commDeleteBlock } from "@/lib/rules/delete-rules";
 import { CommSchema, type CommInput } from "@/lib/validation/comm";
 import { formToObject } from "@/lib/validation/master";
 
@@ -136,6 +137,36 @@ export async function setCommActive(id: string, active: boolean): Promise<Action
     });
     refresh(id);
     return ok(active ? "다시 활성화했습니다." : "비활성화했습니다.");
+  });
+}
+
+/**
+ * 삭제(잘못 입력) — 위촉 기록(해촉 포함)이 하나도 없을 때만 행을 지운다.
+ * 실제로 운영됐던 위원회는 비활성화(폐지)한다. 그 위원회의 열람 요청도 함께 지운다.
+ */
+export async function deleteComm(id: string): Promise<ActionResult> {
+  return userAction(async (actor) => {
+    const before = await prisma.tB_Comm.findUnique({ where: { comm_id: id } });
+    if (!before) return fail("위원회를 찾을 수 없습니다.");
+    assertPermission(canEditComm(actor, { mngUserId: before.mng_user_id }), "이 위원회를 삭제할 권한이 없습니다.");
+    const blocked = commDeleteBlock(await prisma.tB_Appoint.count({ where: { comm_id: id } }));
+    if (blocked) return fail(blocked);
+
+    await prisma.$transaction(async (tx) => {
+      const reqs = await tx.tB_AccessReq.findMany({ where: { comm_id: id } });
+      await tx.tB_AccessReq.deleteMany({ where: { comm_id: id } });
+      await tx.tB_Comm.delete({ where: { comm_id: id } });
+      await writeAudit(tx, {
+        userId: actor.userId,
+        action: AuditAction.DELETE,
+        table: TABLE,
+        targetId: id,
+        before: { ...before, access_reqs: reqs },
+        note: "완전 삭제(잘못 입력)",
+      });
+    });
+    refresh();
+    return ok(`${before.comm_name}을(를) 삭제했습니다.`);
   });
 }
 

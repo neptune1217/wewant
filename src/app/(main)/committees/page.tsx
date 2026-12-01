@@ -4,13 +4,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
-import { INST_TYPE_LABEL, OP_TYPE_LABEL } from "@/lib/enum-labels";
+import { INST_BASIS_LABEL, INST_TYPE_LABEL, OP_TYPE_LABEL } from "@/lib/enum-labels";
 import { canEditComm, canViewCommDetail, isAdmin, requireUser, todayKST } from "@/lib/permissions";
 import { accessStatus } from "@/lib/rules/access-rules";
-import { commStatus } from "@/lib/rules/comm-rules";
+import { commStatus, isUnderCapacity } from "@/lib/rules/comm-rules";
 import { formatDate } from "@/lib/rules/term";
 import type { CommEditPayload } from "./comm-form";
-import { deptLabel, loadCommFormOptions } from "./comm-options";
+import { deptLabel, loadCommFormOptions, toCommEditPayload } from "./comm-options";
 import { CommitteesTable, type CommRow } from "./committees-table";
 
 export const metadata: Metadata = { title: "위원회·위원 | 춘천시 위원회·위원 통합관리" };
@@ -53,21 +53,7 @@ export default async function CommitteesPage() {
           today,
         );
     const status = commStatus({ active: c.comm_activ, approved: c.comm_approved });
-    const edit: CommEditPayload | undefined = canEdit
-      ? {
-          id: c.comm_id,
-          comm_name: c.comm_name,
-          dept_id: c.dept_id,
-          mng_user_id: c.mng_user_id,
-          inst_type: c.inst_type,
-          legal_1: c.legal_1,
-          legal_2: c.legal_2,
-          op_type: c.op_type,
-          member_cap: c.member_cap,
-          term_yr: c.term_yr,
-          reappoint_num: c.reappoint_num,
-        }
-      : undefined;
+    const edit: CommEditPayload | undefined = canEdit ? toCommEditPayload(c) : undefined;
     return {
       id: c.comm_id,
       name: c.comm_name,
@@ -75,11 +61,14 @@ export default async function CommitteesPage() {
       deptLabel: deptLabel(c.dept),
       mngName: c.mng_user.user_name,
       mine: c.mng_user_id === user.userId ? "Y" : "N",
+      instBasis: c.inst_basis,
+      instBasisLabel: INST_BASIS_LABEL[c.inst_basis],
       instType: c.inst_type,
       instTypeLabel: INST_TYPE_LABEL[c.inst_type],
       opType: c.op_type,
       opTypeLabel: OP_TYPE_LABEL[c.op_type],
-      capacity: `${c._count.appoints} / ${c.member_cap}`,
+      capacity: `${c._count.appoints} / ${c.member_cap_min === null ? "" : `${c.member_cap_min}~`}${c.member_cap}`,
+      underCapacity: c.comm_activ && isUnderCapacity(c._count.appoints, c.member_cap_min),
       status,
       active: c.comm_activ,
       canView: canViewCommDetail(user, ref, grants, today),
