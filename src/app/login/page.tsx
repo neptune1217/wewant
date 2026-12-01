@@ -26,7 +26,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       )}
       <LoginForm />
       <p className="mt-6 text-xs text-muted-foreground">
-        계정 발급·비밀번호 초기화는 총괄담당자에게 요청하세요. (프로토타입 · 가상 데이터)
+        계정 발급·비밀번호 초기화는 총괄담당자에게 요청하세요.
       </p>
     </AuthShell>
   );

@@ -53,7 +53,8 @@ export function AuthShell({ title, description, children }: { title: string; des
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-sidebar-muted">프로토타입 · 모든 데이터는 가상입니다</p>
+        {/* 위·가운데·아래 배치를 유지하는 빈 자리 */}
+        <span aria-hidden />
       </aside>
 
       {/* 입력 쪽은 그림이 은은하게 비치도록 옅은 막 + 살짝 흐리게, 카드는 불투명 */}
