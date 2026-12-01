@@ -7,6 +7,8 @@
  * - 연령대는 오늘(한국 날짜) 기준 만 나이
  */
 
+import { DUP_WARN_THRESHOLD, isCountedDupAppoint, type DupAppoint } from "./duplicate-rules";
+
 export type StatsDept = { deptId: string; parentId: string | null; type: "GUKSO" | "BUSEO" };
 
 export type StatsMember = {
@@ -141,4 +143,45 @@ export function aggregateStats(commIds: string[], members: StatsMember[], today:
     ],
     ageBands: AGE_BANDS.map((b) => ({ key: b.key, label: b.label, count: ages.filter((a) => a === b.key).length })),
   };
+}
+
+/** 회의 실적 집계용 위원회 (회의 개최일 "YYYY-MM-DD" 목록) */
+export type MeetingComm = { commId: string; meetingDates: string[] };
+
+/**
+ * 그 해 회의 개최 횟수가 max회 이하인 위원회 (0회 포함). 입력 순서를 유지하고 그 해 횟수를 함께 돌려준다.
+ * max는 0 이상 정수로 맞춘다(음수 → 0, 소수 → 내림).
+ */
+export function lowMeetingComms<T extends MeetingComm>(comms: T[], year: number, max: number): (T & { count: number })[] {
+  const limit = Math.max(0, Math.floor(Number.isFinite(max) ? max : 0));
+  const prefix = `${year}-`;
+  return comms
+    .map((c) => ({ ...c, count: c.meetingDates.filter((d) => d.startsWith(prefix)).length }))
+    .filter((c) => c.count <= limit);
+}
+
+/** 회의 실적에서 고를 수 있는 연도: 회의가 있었던 해 + 올해, 최근 순 */
+export function meetingYears(comms: MeetingComm[], thisYear: number): number[] {
+  const years = new Set<number>([thisYear]);
+  for (const c of comms) for (const d of c.meetingDates) years.add(Number(d.slice(0, 4)));
+  return [...years].sort((a, b) => b - a);
+}
+
+/**
+ * 집계 대상 위원회 위촉직을 DUP_WARN_THRESHOLD(4)개 이상 가지고 지금 재임 중인 사람 (person_id 목록).
+ * 건수는 시 전체 위원회로 센다. scope(위원회 고유코드)가 있으면 그 범위 위원회에 위촉직이 있는 사람만 남긴다.
+ */
+export function multiAppointedPersons(appoints: DupAppoint[], scope: Set<string> | null): string[] {
+  const commsOf = new Map<string, Set<string>>();
+  for (const a of appoints) {
+    if (!isCountedDupAppoint(a)) continue;
+    const set = commsOf.get(a.personId) ?? new Set<string>();
+    set.add(a.commId);
+    commsOf.set(a.personId, set);
+  }
+  return [...commsOf.entries()]
+    .filter(([, comms]) => comms.size >= DUP_WARN_THRESHOLD)
+    .filter(([, comms]) => !scope || [...comms].some((c) => scope.has(c)))
+    .map(([personId]) => personId)
+    .sort();
 }

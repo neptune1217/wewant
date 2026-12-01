@@ -129,6 +129,7 @@
 ## 구현 메모 (10단계에서 확정)
 - 통계 화면 `/stats?dept=부서코드`(없으면 전체). 집계 규칙 `src/lib/rules/stats-rules.ts`(만 나이·연령대·범위·집계, 테스트 있음), 조회 `src/lib/stats.ts`
 - 차트는 `stats-charts.tsx`(Recharts, 클라이언트). 각 차트 아래에 같은 숫자 표를 둔다(접근성·대조용). 애니메이션은 끔
+- (2026-12-02) 통계에 **중복위촉 인원**(위촉직 4개 이상 재임 중, 시 전체로 세고 범위 위원회에 위촉직이 있는 사람만, 숫자만) 카드와 **회의 개최 실적 점검**(`stats/meeting-performance.tsx`, 연도·횟수 바꾸면 즉시 재계산) 추가. 규칙 `lowMeetingComms`·`meetingYears`·`multiAppointedPersons`(stats-rules, 테스트 있음), 조회 `loadMeetingAndDupStats`
 - Recharts는 React 19에서 `react-is`가 같은 주 버전이어야 하므로 `react-is@19.3.0`을 함께 고정 설치
 
 ## 구현 메모 (11단계에서 확정)

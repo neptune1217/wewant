@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DupAppoint } from "./duplicate-rules";
 import {
   AGE_BANDS,
   ageBand,
@@ -6,6 +7,9 @@ import {
   ageOn,
   breakdownUnits,
   countByUnit,
+  lowMeetingComms,
+  meetingYears,
+  multiAppointedPersons,
   OFFICE_UNIT,
   parseStatsDept,
   scopeDeptIds,
@@ -156,5 +160,68 @@ describe("범위 안의 단위별 막대 (국소별·부서별)", () => {
       { unitId: "g2", commCount: 1, memberCount: 0 },
       { unitId: OFFICE_UNIT, commCount: 0, memberCount: 0 },
     ]);
+  });
+});
+
+describe("연도별 회의 실적이 정한 횟수 이하인 위원회", () => {
+  const comms = [
+    { commId: "c1", meetingDates: ["2026-03-01", "2026-06-01", "2025-01-01"] },
+    { commId: "c2", meetingDates: [] },
+    { commId: "c3", meetingDates: ["2026-01-01", "2024-12-31"] },
+  ];
+
+  it("그 해 회의 수가 N회 이하인 위원회 (0회 포함)", () => {
+    expect(lowMeetingComms(comms, 2026, 1).map((c) => [c.commId, c.count])).toEqual([
+      ["c2", 0],
+      ["c3", 1],
+    ]);
+    expect(lowMeetingComms(comms, 2026, 0).map((c) => c.commId)).toEqual(["c2"]);
+    expect(lowMeetingComms(comms, 2026, 2).map((c) => c.commId)).toEqual(["c1", "c2", "c3"]);
+    expect(lowMeetingComms(comms, 2025, 0).map((c) => c.commId)).toEqual(["c2", "c3"]);
+  });
+
+  it("횟수가 음수·소수면 0 이상 정수로 맞춘다", () => {
+    expect(lowMeetingComms(comms, 2026, -3).map((c) => c.commId)).toEqual(["c2"]);
+    expect(lowMeetingComms(comms, 2026, 1.7).map((c) => c.commId)).toEqual(["c2", "c3"]);
+  });
+
+  it("고를 수 있는 연도: 회의가 있었던 해 + 올해, 최근 순", () => {
+    expect(meetingYears(comms, 2027)).toEqual([2027, 2026, 2025, 2024]);
+    expect(meetingYears([], 2026)).toEqual([2026]);
+  });
+});
+
+describe("위촉직 4개 이상 재임 중인 사람 수 (중복위촉)", () => {
+  const ap = (personId: string, commId: string, over: Partial<DupAppoint> = {}): DupAppoint => ({
+    personId,
+    commId,
+    type: "APPOINTED",
+    active: true,
+    commActive: true,
+    commApproved: true,
+    ...over,
+  });
+  const four = (p: string) => ["c1", "c2", "c3", "c4"].map((c) => ap(p, c));
+
+  it("집계 대상 위원회 위촉직이 4개 이상인 사람만", () => {
+    const appoints = [...four("p1"), ap("p2", "c1"), ap("p2", "c2"), ap("p2", "c3")];
+    expect(multiAppointedPersons(appoints, null)).toEqual(["p1"]);
+  });
+
+  it("당연직·해촉·비활성·승인 대기 위원회는 세지 않는다", () => {
+    const appoints = [
+      ...["c1", "c2", "c3"].map((c) => ap("p1", c)),
+      ap("p1", "c4", { type: "EX_OFFICIO" }),
+      ap("p1", "c5", { active: false }),
+      ap("p1", "c6", { commActive: false }),
+      ap("p1", "c7", { commApproved: false }),
+    ];
+    expect(multiAppointedPersons(appoints, null)).toEqual([]);
+  });
+
+  it("범위(국소·부서)가 있으면 그 범위 위원회에 위촉직이 있는 사람만 — 건수는 시 전체로 센다", () => {
+    const appoints = [...four("p1"), ...["c5", "c6", "c7", "c8"].map((c) => ap("p2", c))];
+    expect(multiAppointedPersons(appoints, new Set(["c1"]))).toEqual(["p1"]);
+    expect(multiAppointedPersons(appoints, new Set(["c9"]))).toEqual([]);
   });
 });
