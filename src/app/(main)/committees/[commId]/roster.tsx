@@ -300,7 +300,7 @@ function RosterActions({
       ariaLabel="선택한 위원 작업"
     >
       {btn("reappoint", <RefreshCw aria-hidden />, "연임")}
-      {btn("appos", <ArrowRightLeft aria-hidden />, "직위 변경")}
+      {btn("appos", <ArrowRightLeft aria-hidden />, "위원회 직위 변경")}
       {btn("pos", <Briefcase aria-hidden />, "소속직위 변경")}
       {btn("person", <UserPen aria-hidden />, "인물 수정")}
       <span className="mx-1 h-5 w-px bg-border" aria-hidden />
