@@ -1,6 +1,10 @@
-import { PageHeader } from "@/components/page-header";
+import { ClipboardCheck } from "lucide-react";
+import Link from "next/link";
+import { PageHeader, Panel } from "@/components/page-header";
+import { buttonVariants } from "@/components/ui/button";
 import { loadDashboard } from "@/lib/dashboard";
 import { prisma } from "@/lib/db";
+import { loadPendingComms } from "@/lib/notifications";
 import { isAdmin, requireUser, todayKST } from "@/lib/permissions";
 import { accessStatus } from "@/lib/rules/access-rules";
 import { formatDate } from "@/lib/rules/term";
@@ -12,12 +16,12 @@ import { HomeSummary } from "./home-summary";
 /** 날짜·시각을 한국 시간 YYYY-MM-DD로 */
 const kstDate = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 
-/** 홈 — 임기만료 알림, 위원회 구성 요약, 열람 요청 처리함 */
+/** 홈 — (총괄) 위원회 승인 요청, 임기만료 알림, 위원회 구성 요약, 열람 요청 처리함 */
 export default async function HomePage() {
   const user = await requireUser();
   const today = todayKST();
 
-  const [dashboard, pending, myReqs] = await Promise.all([
+  const [dashboard, pending, myReqs, pendingComms] = await Promise.all([
     loadDashboard(user),
     // 처리할 요청: 담당자는 본인 담당 위원회, 총괄은 전체
     prisma.tB_AccessReq.findMany({
@@ -34,6 +38,7 @@ export default async function HomePage() {
       orderBy: { req_at: "desc" },
       take: 20,
     }),
+    loadPendingComms(user),
   ]);
 
   const inbox: InboxRow[] = pending.map((r) => ({
@@ -111,6 +116,33 @@ export default async function HomePage() {
           </div>
         ))}
       </dl>
+
+      {/* 총괄: 승인을 기다리는 위원회 등록 (승인은 위원회 상세 화면에서) */}
+      {pendingComms.length > 0 && (
+        <Panel
+          id="comm-approvals"
+          title={`위원회 등록 승인 요청 ${pendingComms.length}건`}
+          description="부서 담당자가 등록한 위원회입니다. 승인해야 통계·중복위촉 등 집계에 포함됩니다."
+          bodyClassName="p-0"
+        >
+          <ul className="divide-y divide-border">
+            {pendingComms.map((c) => (
+              <li key={c.comm_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <ClipboardCheck className="size-4 shrink-0 text-brand" aria-hidden />
+                  <span className="truncate font-medium">{c.comm_name}</span>
+                </span>
+                <span className="text-[13px] text-muted-foreground">
+                  {c.dept.dept_name} · 담당 {c.mng_user.user_name} · {kstDate(c.created_at)} 등록
+                </span>
+                <Link href={`/committees/${c.comm_id}`} className={buttonVariants({ size: "sm" })}>
+                  확인·승인
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-5">
         <div className="xl:col-span-3">

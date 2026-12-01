@@ -121,6 +121,7 @@
 ## 구현 메모 (9단계에서 확정)
 - 홈 = 임기만료 알림(`expiry-alerts.tsx`) + 열람 요청 처리함(`access-inbox.tsx`) + 위원회 구성 요약(`home-summary.tsx`). 데이터는 `src/lib/dashboard.ts`의 `loadDashboard(user)`
 - 알림 규칙 `expiryAlerts`(0~60일 + 만료일 지남, 7·30일 강조), 비율 `memberRatios`는 `src/lib/rules/dashboard-rules.ts`(테스트 있음)
+- 상단 알림(`src/lib/notifications.ts`)과 홈: 총괄에게는 **승인 대기 위원회**(`loadPendingComms`, 활성+미승인)도 보여 준다. 알림 종류 APPROVAL·EXPIRY·OVERDUE·ACCESS
 - 홈 막대 그림은 CSS로 그린다. Recharts는 10단계 통계에서 설치
 - (2026-11-30 변경) 홈 구성 요약은 **본인 담당 위원회만, 합계 없음**(총괄도 같음). 임기만료 알림은 그대로(총괄은 전체). 그래프 색은 `src/lib/chart-colors.ts`(남 파랑·여 빨강·공무원 초록·민간 주황)를 홈·통계가 함께 쓴다
 
