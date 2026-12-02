@@ -122,7 +122,7 @@
 - (2026-12-02 개편) 홈 = 중요한 순서로 ① **처리할 일**(`todo-panel.tsx`: 위원회 승인 요청·열람 요청·반려된 내 등록을 탭으로, 없으면 한 줄로 접힘, `/#access-inbox` 등으로 들어오면 그 탭) ② **임기만료 예정**(`expiry-alerts.tsx`: 지남·7일·8~30일·31~60일 구간 칸, 누르면 그 구간만) + **내 열람 요청**(`access-inbox.tsx`의 MyRequests) ③ **내 담당 위원회**(`home-summary.tsx`: 머리에 위원회 수·재임 위원·올해 회의 합계, 위원회마다 한 줄 — 정원·성별·공무원/민간·올해 회의, 0회 경고). 맨 위 숫자 카드 줄은 없앴다(같은 숫자를 두 번 보여 주지 않음). 데이터는 `src/lib/dashboard.ts`의 `loadDashboard(user)`, 규칙 `expiryLevelCounts`·`yearMeetingStat`
 - 알림 규칙 `expiryAlerts`(0~60일 + 만료일 지남, 7·30일 강조), 비율 `memberRatios`는 `src/lib/rules/dashboard-rules.ts`(테스트 있음)
 - 상단 알림(`src/lib/notifications.ts`)과 홈: 총괄에게는 **승인 대기 위원회**(`loadPendingComms`, 활성+미승인)도 보여 준다. 알림 종류 APPROVAL·REJECTED·ACCESS(처리할 열람 요청)·ACCESS_OK/ACCESS_NO(내 열람 요청 결과, 처리 후 7일)·EXPIRY·OVERDUE
-- 상단 바는 화면을 옮겨도 다시 그려지지 않으므로 알림은 `/api/notifications`(JSON)를 화면 이동·창 다시 보기·1분마다 다시 불러온다(`top-bar.tsx` useLiveNotifications). 이 자동 요청은 `requireUser({ touch: false })`로 **마지막 사용 시각을 갱신하지 않는다** — 30분 미사용 로그아웃이 미뤄지지 않게
+- 상단 바는 화면을 옮겨도 다시 그려지지 않으므로 알림은 `/api/notifications`(JSON)를 화면 이동·창 다시 보기·1분마다 다시 불러온다(`top-bar.tsx` useLiveNotifications). 이 자동 요청은 `requireUser({ touch: false })`로 **마지막 사용 시각을 갱신하지 않는다** — 30분 미사용 로그아웃이 미뤄지지 않게. 자동 요청은 **로그인 화면으로 가라는 응답을 따라가지 않는다**(`redirect: "manual"` — 따라가면 로그인 화면이 만료 세션을 먼저 지워 "30분 미사용" 안내가 사라짐, e2e가 가끔 실패하던 원인). 링크 미리 불러오기(prefetch) 요청도 사용 시각을 바꾸거나 세션을 지우지 않는다(`permissions.ts` isPrefetch)
 - 홈 막대 그림은 CSS로 그린다. Recharts는 10단계 통계에서 설치
 - (2026-11-30 변경) 홈 구성 요약은 **본인 담당 위원회만, 합계 없음**(총괄도 같음). 임기만료 알림은 그대로(총괄은 전체). 그래프 색은 `src/lib/chart-colors.ts`(남 파랑·여 빨강·공무원 초록·민간 주황)를 홈·통계가 함께 쓴다
 

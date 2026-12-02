@@ -125,8 +125,9 @@ function useLiveNotifications(initial: NotificationItem[]) {
     const refresh = async () => {
       if (document.visibilityState !== "visible") return;
       try {
-        const res = await fetch("/api/notifications", { cache: "no-store" });
-        // 로그인이 끝났으면 로그인 화면(HTML)이 온다 — 무시하고 다음 화면 이동 때 로그인 화면으로 간다
+        // 로그인이 끝났으면 서버가 로그인 화면으로 보내라고 답한다. 그 안내를 따라가지 않는다(redirect: "manual") —
+        // 따라가면 로그인 화면이 뒤에서 열리며 만료 세션을 먼저 지워, 다음 화면에서 로그아웃 이유를 보여 줄 수 없다
+        const res = await fetch("/api/notifications", { cache: "no-store", redirect: "manual" });
         if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) return;
         const next = (await res.json()) as NotificationItem[];
         if (!stopped) setItems(next);

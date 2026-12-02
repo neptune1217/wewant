@@ -44,6 +44,11 @@ export type CurrentUser = Actor & {
   lastLoginAt: Date | null;
 };
 
+/** Next.js가 링크 화면을 미리 불러오는 요청인지 */
+function isPrefetch(h: Headers): boolean {
+  return h.has("next-router-prefetch") || h.get("purpose") === "prefetch" || h.get("sec-purpose")?.includes("prefetch") === true;
+}
+
 type SessionCheck = { user: CurrentUser | null; expired: Exclude<SessionState, "ACTIVE"> | null };
 
 /**
@@ -55,8 +60,12 @@ type SessionCheck = { user: CurrentUser | null; expired: Exclude<SessionState, "
  *   (touch = false면 기록하지 않고 만료 세션도 지우지 않는다 — 알림 자동 갱신처럼 사람이 쓰지 않아도
  *    오는 요청이 30분 미사용 로그아웃을 막거나, 로그아웃 이유 안내를 가로채지 않도록)
  */
-const checkSession = cache(async (touch: boolean): Promise<SessionCheck> => {
-  const session = await auth.api.getSession({ headers: await headers() });
+const checkSession = cache(async (touchRequested: boolean): Promise<SessionCheck> => {
+  const h = await headers();
+  // 화면이 링크를 미리 불러오는 요청(prefetch)도 사람이 쓴 것이 아니므로 사용 시각을 바꾸거나 세션을 지우지 않는다.
+  // (미리 불러오기가 만료 세션을 먼저 지우면 다음 화면에서 "30분 미사용" 안내를 보여 줄 수 없다)
+  const touch = touchRequested && !isPrefetch(h);
+  const session = await auth.api.getSession({ headers: h });
   if (!session) return { user: null, expired: null };
 
   const now = new Date();
