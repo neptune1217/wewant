@@ -384,8 +384,7 @@ function AppointStep({
   const [result, setResult] = useState<FormActionResult<unknown> | null>(null);
   const [pending, startTransition] = useTransition();
   const mode = options.termMode;
-  // 임기 없음(당연직만) 위원회는 당연직이 기본
-  const [type, setType] = useState(mode === "NONE" ? "EX_OFFICIO" : "APPOINTED");
+  const [type, setType] = useState("APPOINTED");
   const [kind, setKind] = useState("NEW");
   const [start, setStart] = useState(options.today);
   /** 회의별 위촉: 어느 회의 때문에 위촉하는지 */
@@ -498,11 +497,6 @@ function AppointStep({
             required
           />
         </FormField>
-        {mode === "NONE" && type === "APPOINTED" && (
-          <p className="rounded-md border border-warning/25 bg-warning-soft px-3 py-2 text-sm text-warning sm:col-span-2">
-            이 위원회는 위원이 모두 당연직인 위원회(임기 없음)입니다. 위촉직이 맞는지 확인하세요.
-          </p>
-        )}
         {type === "APPOINTED" ? (
           <div className="sm:col-span-2">
             <FormField
@@ -512,7 +506,7 @@ function AppointStep({
                 mode === "PER_MEETING"
                   ? "회의일과 같은 날이 기본입니다. 서면 심의처럼 며칠 뒤에 끝나면 그날로 바꾸세요."
                   : mode === "NONE"
-                    ? "임기가 없는 위원회입니다. 비워 두면 만료 예정일 없이 위촉합니다."
+                    ? "임기가 없는 위원회(무기한)입니다. 비워 두면 만료 예정일 없이 해촉할 때까지 재임합니다."
                     : `위원회 임기 정보에 따라 자동으로 계산되며, 별도 지정도 가능합니다.${kind === "BY_ELECT" ? " 보궐이면 전임자의 남은 임기 만료일로 바꿔 주세요." : ""}`
               }
             >

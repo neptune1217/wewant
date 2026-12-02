@@ -5,8 +5,8 @@ import {
   meetingAppointError,
   reappointBlock,
   resolveExpireDueByMode,
+  reappointLabel,
   termModeLabel,
-  termModeWarning,
 } from "./term-mode-rules";
 
 const d = parseDate;
@@ -104,15 +104,6 @@ describe("임기만료 알림 대상", () => {
   });
 });
 
-describe("위촉할 때 확인 경고 (막지 않음)", () => {
-  it("임기 없음(당연직만) 위원회에 위촉직을 넣으면 경고", () => {
-    expect(termModeWarning("NONE", "APPOINTED")).toMatch(/당연직만/);
-    expect(termModeWarning("NONE", "EX_OFFICIO")).toBeNull();
-    expect(termModeWarning("FIXED", "APPOINTED")).toBeNull();
-    expect(termModeWarning("PER_MEETING", "APPOINTED")).toBeNull();
-  });
-});
-
 describe("회의별 위촉은 어느 회의 때문인지 꼭 고른다", () => {
   it("회의별 위원회의 위촉직은 회의 필수", () => {
     expect(meetingAppointError("PER_MEETING", "APPOINTED", null)).toMatch(/회의/);
@@ -127,7 +118,27 @@ describe("회의별 위촉은 어느 회의 때문인지 꼭 고른다", () => {
 describe("임기 표시", () => {
   it("방식별 문구", () => {
     expect(termModeLabel("FIXED", 2)).toBe("2년");
-    expect(termModeLabel("NONE", null)).toBe("임기 없음 (당연직만)");
+    expect(termModeLabel("NONE", null)).toBe("임기 없음 (무기한)");
     expect(termModeLabel("PER_MEETING", null)).toBe("회의별 위촉 (안건 심의가 끝나면 해촉)");
+  });
+});
+
+describe("임기 없음(무기한)은 위촉직도 만료 예정일 없이", () => {
+  it("위촉직을 넣어도 막거나 경고하지 않고 만료 예정일은 비운다", () => {
+    expect(resolveExpireDueByMode({ mode: "NONE", appointType: "APPOINTED", start: d("2026-03-01")!, termYr: null })).toEqual({
+      expireDue: null,
+    });
+  });
+});
+
+describe("연임 가능횟수 표시", () => {
+  it("고정 임기: 숫자·연임 불가·제한 없음", () => {
+    expect(reappointLabel("FIXED", 2)).toBe("2회");
+    expect(reappointLabel("FIXED", 0)).toBe("연임 불가");
+    expect(reappointLabel("FIXED", null)).toBe("제한 없음");
+  });
+  it("임기 없음·회의별 위촉은 해당 없음", () => {
+    expect(reappointLabel("NONE", null)).toBe("해당 없음");
+    expect(reappointLabel("PER_MEETING", null)).toBe("해당 없음");
   });
 });

@@ -71,7 +71,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/committe
       comm.term_mode === "FIXED"
         ? `${comm.term_yr}년 — 만료 예정일을 비우면 위촉일 + ${comm.term_yr}년 − 1일`
         : comm.term_mode === "NONE"
-          ? "임기 없음(당연직만) — 위촉직을 올리면 경고가 표시됩니다. 만료 예정일은 적은 경우에만 씁니다"
+          ? "임기 없음(무기한) — 만료 예정일 없이 해촉할 때까지 재임합니다. 만료 예정일은 적은 경우에만 씁니다"
           : "회의별 위촉 — 위촉직은 이 파일로 올릴 수 없습니다(위원 명부에서 회의를 골라 위촉). 당연직만 올리세요",
   });
   guide.addRow({

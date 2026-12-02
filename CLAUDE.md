@@ -171,7 +171,7 @@
 - 삭제(잘못 입력): `deleteAppoint`(appoint-actions.ts), `deleteComm`(committees/actions.ts), 규칙 `rules/delete-rules.ts`. 위원회는 위촉 기록·회의내역이 모두 없을 때만 삭제
 
 ## 임기 방식 (2026-12-02)
-- `TB_Comm.term_mode`(고정·없음·회의별), `term_yr`·`reappoint_num`은 고정일 때만(그 밖에는 null). 규칙 `rules/term-mode-rules.ts`(resolveExpireDueByMode·reappointBlock·inExpiryAlerts·termModeWarning·meetingAppointError, 테스트 있음) — **만료 예정일은 `resolveExpireDueByMode`로 구한다**(term_yr가 null일 수 있음)
+- `TB_Comm.term_mode`(고정·없음(무기한)·회의별), `term_yr`·`reappoint_num`은 고정일 때만(그 밖에는 null). **고정 임기에서 `reappoint_num` = null은 연임 제한 없음**(등록 창의 연임 제한 "제한 없음", 폼의 `reappoint_mode`는 저장하지 않는 칸). 임기 없음은 위촉직도 만료 예정일 없이(경고 없음). 규칙 `rules/term-mode-rules.ts`(resolveExpireDueByMode·reappointBlock·inExpiryAlerts·meetingAppointError·termModeLabel·reappointLabel, 테스트 있음) — **만료 예정일은 `resolveExpireDueByMode`로 구한다**(term_yr가 null일 수 있음)
 - 회의별 위촉: 위촉 건 `meeting_id`(회의 연결, 필수), 신규 위촉 창에서 회의를 고르면 위촉일=회의일·심의 종료일 기본=회의일. 명부 "회의 종료 해촉" → `dismissByMeeting`. 임기만료 알림(홈·상단 알림)에서 제외. 연결된 위촉 건이 있는 회의는 삭제 거부
 
 ## 회의내역 (2026-12-01)

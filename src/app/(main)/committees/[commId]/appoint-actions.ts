@@ -25,7 +25,7 @@ import {
 import { appointDeletePlan, orphanCleanup } from "@/lib/rules/delete-rules";
 import { newAppointDupWarning } from "@/lib/rules/duplicate-rules";
 import { nextTermDates, positionChangeDates } from "@/lib/rules/term";
-import { meetingAppointError, reappointBlock, resolveExpireDueByMode, termModeWarning } from "@/lib/rules/term-mode-rules";
+import { meetingAppointError, reappointBlock, resolveExpireDueByMode } from "@/lib/rules/term-mode-rules";
 import {
   ApposChangeSchema,
   DismissSchema,
@@ -124,7 +124,6 @@ export async function createAppoint(_prev: unknown, formData: FormData): Promise
     const warnings = [
       capacityWarning(currentCount, comm.member_cap, comm.member_cap_min),
       newAppointDupWarning(dupCount, input.appoint_type),
-      termModeWarning(comm.term_mode, input.appoint_type),
     ].filter((w): w is string => !!w);
     if (warnings.length && !input.confirm_warnings) return needsConfirm(warnings);
 
@@ -257,9 +256,8 @@ export async function reappoint(_prev: unknown, formData: FormData): Promise<Act
     if (!before.appoint_activ) return fail("해촉된 위촉 건은 연임할 수 없습니다.");
     if (before.appoint_type !== AppointType.APPOINTED) return fail("당연직은 연임 대상이 아닙니다.");
     const noReappoint = reappointBlock(before.comm.term_mode);
-    if (noReappoint || !before.comm.term_yr || before.comm.reappoint_num === null) {
-      return fail(noReappoint ?? "위원회의 임기·연임 정보가 없습니다.");
-    }
+    // 연임 가능횟수 null = 제한 없음 (경고 없이 연임)
+    if (noReappoint || !before.comm.term_yr) return fail(noReappoint ?? "위원회의 임기 정보가 없습니다.");
 
     const next = nextTermDates(before.expire_due, before.comm.term_yr);
     if ("error" in next) return fail(next.error);

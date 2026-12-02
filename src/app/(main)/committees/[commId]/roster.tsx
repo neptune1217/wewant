@@ -188,7 +188,12 @@ export function Roster({
       header: termMode === "PER_MEETING" ? "심의 종료일" : "만료 예정일",
       cell: ({ row }) =>
         row.original.active ? (
-          (row.original.expireDue ?? "-")
+          (row.original.expireDue ??
+            (termMode === "NONE" && row.original.type === "APPOINTED" ? (
+              <span className="text-muted-foreground">임기 없음</span>
+            ) : (
+              "-"
+            )))
         ) : (
           <span className="text-muted-foreground">
             {row.original.end} 해촉{row.original.endReasonLabel ? `(${row.original.endReasonLabel})` : ""}
@@ -450,7 +455,7 @@ function ReappointDialog({
         </dd>
         <dt className="text-muted-foreground">연임횟수</dt>
         <dd>
-          지금까지 {row.reappointCount}회 → 이번이 {row.reappointCount + 1}회째 (가능 {options.reappointNum}회)
+          지금까지 {row.reappointCount}회 → 이번이 {row.reappointCount + 1}회째 ({options.reappointNum === null ? "연임 제한 없음" : `가능 ${options.reappointNum}회`})
         </dd>
       </dl>
       <p className="text-sm text-muted-foreground">

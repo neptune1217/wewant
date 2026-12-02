@@ -41,7 +41,7 @@ enum OpType {
   NON_STANDING @map("비상설")
 }
 
-/// 위원회 임기 방식: 고정 임기 / 임기 없음(당연직만) / 회의별 위촉(안건 심의가 끝나면 해촉)
+/// 위원회 임기 방식: 고정 임기 / 임기 없음(무기한 — 당연직만이거나 임기 규정 없음) / 회의별 위촉(안건 심의가 끝나면 해촉)
 enum TermMode {
   FIXED       @map("고정")
   NONE        @map("없음")
@@ -244,6 +244,7 @@ model TB_Comm {
   term_mode      TermMode  @default(FIXED)
   /// 고정 임기일 때만 (임기 없음·회의별 위촉이면 null)
   term_yr        Int?
+  /// 고정 임기의 연임 가능횟수 (0 = 연임 불가, null = 제한 없음 / 다른 임기 방식이면 null)
   reappoint_num  Int?
   comm_activ     Boolean   @default(true)
   comm_approved  Boolean   @default(false)

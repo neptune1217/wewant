@@ -39,15 +39,17 @@ export const CommSchema = z
     cap_mode: z.enum(["FIXED", "RANGE"]).default("FIXED"),
     member_cap: intField("정원", 1, 500),
     member_cap_min: z.preprocess((v) => (v === "" || v === undefined ? null : v), intField("최소 정원", 1, 500).nullable()).default(null),
-    /** 임기 방식: 고정 임기 / 임기 없음(당연직만) / 회의별 위촉. 임기·연임 칸은 고정 임기일 때만 받는다 */
+    /** 임기 방식: 고정 임기 / 임기 없음(무기한) / 회의별 위촉. 임기·연임 칸은 고정 임기일 때만 받는다 */
     term_mode: z.enum(["FIXED", "NONE", "PER_MEETING"], { message: "임기 방식을 고르세요." }).default("FIXED"),
     term_yr: optionalInt("임기년수", 1, 10),
+    /** 고정 임기의 연임 제한: 횟수 지정(0 = 연임 불가) / 제한 없음(reappoint_num = null). 저장하지 않는 칸 */
+    reappoint_mode: z.enum(["LIMITED", "UNLIMITED"]).default("LIMITED"),
     reappoint_num: optionalInt("연임 가능횟수", 0, 20),
   })
   .superRefine((v, ctx) => {
     if (v.term_mode === "FIXED") {
       if (v.term_yr === null) ctx.addIssue({ code: "custom", path: ["term_yr"], message: "임기년수를 입력하세요." });
-      if (v.reappoint_num === null) ctx.addIssue({ code: "custom", path: ["reappoint_num"], message: "연임 가능횟수를 입력하세요." });
+      if (v.reappoint_mode === "LIMITED" && v.reappoint_num === null) ctx.addIssue({ code: "custom", path: ["reappoint_num"], message: "연임 가능횟수를 입력하세요." });
     }
     const err = legalBasisError(v.inst_basis, v.legal_1, v.legal_2);
     if (err) ctx.addIssue({ code: "custom", path: [err.field], message: err.message });
@@ -62,11 +64,12 @@ export const CommSchema = z
   })
   // 고정 정원이면 최소 정원은 비운다. cap_mode는 DB에 없는 칸이라 뺀다
   // 임기 없음·회의별 위촉이면 임기·연임 칸은 비운다
-  .transform(({ cap_mode, ...v }) => ({
+  .transform(({ cap_mode, reappoint_mode, ...v }) => ({
     ...v,
     member_cap_min: cap_mode === "RANGE" ? v.member_cap_min : null,
     term_yr: v.term_mode === "FIXED" ? v.term_yr : null,
-    reappoint_num: v.term_mode === "FIXED" ? v.reappoint_num : null,
+    // 고정 임기 + 횟수 지정일 때만 숫자, 제한 없음·다른 임기 방식이면 null
+    reappoint_num: v.term_mode === "FIXED" && reappoint_mode === "LIMITED" ? v.reappoint_num : null,
   }));
 
 export type CommInput = z.infer<typeof CommSchema>;

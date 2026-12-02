@@ -21,7 +21,7 @@ import { reappointCount, type AppointLite } from "@/lib/rules/appoint-rules";
 import { commStatus, formatCapacity, isUnderCapacity } from "@/lib/rules/comm-rules";
 import { appointDeletePlan } from "@/lib/rules/delete-rules";
 import { dDay, formatDate } from "@/lib/rules/term";
-import { termModeLabel } from "@/lib/rules/term-mode-rules";
+import { reappointLabel, termModeLabel } from "@/lib/rules/term-mode-rules";
 import { Meetings, type MeetingRow } from "./meetings";
 import { Roster, type MeetingOption, type RosterRow } from "./roster";
 import { loadCommFormOptions, toCommEditPayload } from "../comm-options";
@@ -85,14 +85,7 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
       }`,
     ],
     ["임기", termModeLabel(comm.term_mode, comm.term_yr)],
-    [
-      "연임 가능횟수",
-      comm.term_mode !== "FIXED" || comm.reappoint_num === null
-        ? "해당 없음"
-        : comm.reappoint_num === 0
-          ? "연임 불가"
-          : `${comm.reappoint_num}회`,
-    ],
+    ["연임 가능횟수", reappointLabel(comm.term_mode, comm.reappoint_num)],
     [
       "승인",
       comm.comm_approved

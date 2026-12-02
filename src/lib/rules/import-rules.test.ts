@@ -241,12 +241,11 @@ describe("행 검사 (DB 상황·파일 안 다른 행과 함께)", () => {
 });
 
 describe("임기 방식별 일괄 등록", () => {
-  it("임기 없음(당연직만) 위원회: 당연직은 정상, 위촉직은 경고(만료 예정일은 계산하지 않음)", () => {
+  it("임기 없음(무기한) 위원회: 당연직·위촉직 모두 정상, 만료 예정일은 비운다", () => {
     const c = ctx({ termMode: "NONE", termYr: null });
     expect(validateImport([raw(2, { type: "당연직" })], c).rows[0].status).toBe("OK");
     const r = validateImport([raw(2)], c).rows[0];
-    expect(r.status).toBe("WARN");
-    expect(r.warnings.join(" ")).toMatch(/당연직만/);
+    expect(r.status).toBe("OK");
     expect(r.plan!.expireDue).toBeNull();
   });
 

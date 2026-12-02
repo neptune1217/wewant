@@ -55,9 +55,10 @@ export function reappointCount(
 /**
  * 이번 연임이 연임 가능횟수를 넘는지 (넘어도 저장은 허용, 경고만)
  * @param countSoFar 지금까지의 연임횟수
- * @param reappointNum 위원회의 연임 가능횟수 (0 = 연임 불가)
+ * @param reappointNum 위원회의 연임 가능횟수 (0 = 연임 불가, null = 제한 없음)
  */
-export function reappointWarning(countSoFar: number, reappointNum: number): string | null {
+export function reappointWarning(countSoFar: number, reappointNum: number | null): string | null {
+  if (reappointNum === null) return null;
   if (reappointNum === 0) return "연임할 수 없는 위원회입니다(연임 가능횟수 0회).";
   if (countSoFar >= reappointNum) {
     return `연임 가능횟수(${reappointNum}회)를 넘습니다. 이번이 ${countSoFar + 1}번째 연임입니다.`;

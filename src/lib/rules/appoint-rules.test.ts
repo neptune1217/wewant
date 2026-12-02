@@ -105,6 +105,10 @@ describe("연임 가능횟수 경고 (차단하지 않음)", () => {
   it("가능횟수 2회, 이미 1회 → 허용 범위", () => {
     expect(reappointWarning(1, 2)).toBeNull();
   });
+  it("연임 제한 없음(null)이면 몇 번째든 경고하지 않는다", () => {
+    expect(reappointWarning(0, null)).toBeNull();
+    expect(reappointWarning(99, null)).toBeNull();
+  });
 });
 
 describe("정원 초과 경고 (차단하지 않음)", () => {

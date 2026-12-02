@@ -9,7 +9,7 @@
 import { capacityWarning } from "./appoint-rules";
 import { newAppointDupWarning } from "./duplicate-rules";
 import { formatDate, parseDate } from "./term";
-import { resolveExpireDueByMode, termModeWarning, type TermMode } from "./term-mode-rules";
+import { resolveExpireDueByMode, type TermMode } from "./term-mode-rules";
 
 export const MAX_IMPORT_ROWS = 500;
 
@@ -259,8 +259,6 @@ export function validateImport(rawRows: RawRow[], ctx: ImportContext): ImportRes
 
     const cap = capacityWarning(ctx.activeCount + accepted, ctx.memberCap, ctx.memberCapMin ?? null);
     if (cap) warnings.push(cap);
-    const modeWarn = termModeWarning(termMode, r.type);
-    if (modeWarn) warnings.push(modeWarn);
     const dup = newAppointDupWarning(person?.appointedCount ?? 0, r.type);
     if (dup) warnings.push(dup);
     accepted++;

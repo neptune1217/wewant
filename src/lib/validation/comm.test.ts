@@ -34,3 +34,17 @@ describe("위원회 입력 — 임기 방식", () => {
     expect(CommSchema.safeParse({ ...base, term_mode: "WEEKLY", term_yr: "2", reappoint_num: "1" }).success).toBe(false);
   });
 });
+
+describe("위원회 입력 — 연임 제한", () => {
+  it("횟수 지정(기본): 연임 가능횟수 필수, 0이면 연임 불가", () => {
+    expect(CommSchema.safeParse({ ...base, term_yr: "2", reappoint_num: "" }).success).toBe(false);
+    expect(CommSchema.parse({ ...base, term_yr: "2", reappoint_mode: "LIMITED", reappoint_num: "0" }).reappoint_num).toBe(0);
+  });
+  it("제한 없음: 연임 가능횟수를 비워 저장(null)", () => {
+    const r = CommSchema.parse({ ...base, term_yr: "2", reappoint_mode: "UNLIMITED", reappoint_num: "" });
+    expect([r.term_yr, r.reappoint_num]).toEqual([2, null]);
+    expect(r).not.toHaveProperty("reappoint_mode");
+    // 숫자가 남아 있어도 저장하지 않는다
+    expect(CommSchema.parse({ ...base, term_yr: "2", reappoint_mode: "UNLIMITED", reappoint_num: "5" }).reappoint_num).toBeNull();
+  });
+});

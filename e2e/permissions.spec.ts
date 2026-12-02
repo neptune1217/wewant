@@ -233,3 +233,35 @@ test("위원회 등록 반려: 총괄이 사유와 함께 반려 → 담당자 �
   await admin.context().close();
   await owner.context().close();
 });
+
+test("임기·연임 제한 없음: 연임 제한 '제한 없음' 저장, 임기 없음(무기한) 위원회의 위촉직은 만료 예정일 없이", async ({ browser }) => {
+  const admin = await loginAs(browser, ADMIN);
+
+  // 고정 임기 위원회(c00002)의 연임 제한을 "제한 없음"으로
+  await admin.goto("/committees/c00002");
+  const form = admin.getByRole("dialog");
+  await clickUntilVisible(admin.getByRole("button", { name: "수정", exact: true }), form);
+  await form.getByRole("combobox", { name: "연임 제한" }).click();
+  await admin.getByRole("option", { name: "제한 없음" }).click();
+  await expect(form.getByLabel("연임 가능횟수")).toHaveCount(0);
+  await form.getByRole("button", { name: "저장" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(admin.getByText("제한 없음", { exact: true })).toBeVisible();
+  const [c] = await sql<{ term_mode: string; reappoint_num: number | null }>(
+    `select term_mode::text, reappoint_num from "TB_Comm" where comm_id = 'c00002'`,
+  );
+  expect(c).toEqual({ term_mode: "고정", reappoint_num: null });
+
+  // 임기 없음(무기한)으로 바꾸면 위촉직도 만료 예정일 없이 "임기 없음"으로 표시
+  await clickUntilVisible(admin.getByRole("button", { name: "수정", exact: true }), form);
+  await form.getByRole("combobox", { name: "임기 방식" }).click();
+  await admin.getByRole("option", { name: "임기 없음 (무기한)" }).click();
+  await form.getByRole("button", { name: "저장" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(admin.getByText("임기 없음 (무기한)", { exact: true })).toBeVisible();
+  await sql(`update "TB_Appoint" set expire_due = null where comm_id = 'c00002' and appoint_type = '위촉직' and appoint_activ`);
+  await admin.reload();
+  await expect(admin.getByRole("cell", { name: "임기 없음" }).first()).toBeVisible();
+
+  await admin.context().close();
+});
