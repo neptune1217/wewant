@@ -175,4 +175,5 @@
 - 회의명칭을 누르면 읽기 전용 상세 창(열람만 가능한 사람도). `DataTable`의 `headerStart`(머리줄 앞 연도 이동)·`emptyAction`(회의가 있는 다른 연도 바로가기)
 - 공통 대화상자(`ui/dialog.tsx`)는 화면 높이를 넘으면 안에서 스크롤된다(max-h + overflow-y-auto)
 - **개발 DB에 `npm run db:seed`를 다시 돌리지 않는다** — 예시 행을 덮어써 화면에서 바꾼 내용(담당자 등)이 되돌아가고 지운 행이 되살아난다. 예시를 더하려면 그 행만 넣는다
+- **비활성 위원회 잠금**: 위원 명부·회의내역은 조회만. 서버 동작(appoint·meeting·import)은 권한 확인 바로 뒤 `inactiveCommLock(comm_activ)`로 막고, 상세 화면은 `canEditRecords = canEdit && comm_activ`로 버튼을 숨기고 안내를 띄운다
 - 삭제 확인은 `components/form/delete-choice-dialog.tsx`(2단계): 먼저 잘못 입력인지 해촉·폐지인지 묻고(후자는 해촉·비활성화 창으로), 잘못 입력이면 복구 불가 경고 후 삭제. 버튼 이름은 그냥 "삭제"

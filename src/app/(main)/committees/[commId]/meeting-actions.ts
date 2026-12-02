@@ -2,7 +2,7 @@
 
 /**
  * 회의내역(TB_Meeting) 등록·수정·삭제
- * - 그 위원회의 담당자 본인과 총괄만 (canEditComm, 서버에서 다시 판정)
+ * - 그 위원회의 담당자 본인과 총괄만 (canEditComm, 서버에서 다시 판정). 비활성 위원회는 막는다(inactiveCommLock)
  * - 모두 변경 이력(TB_AuditLog)에 남긴다. 삭제는 행을 지우고 지운 내용을 이력에 남긴다.
  */
 import { revalidatePath } from "next/cache";
@@ -11,6 +11,7 @@ import { fail, fromZodError, ok, userAction, type ActionResult } from "@/lib/act
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertPermission, canEditComm } from "@/lib/permissions";
+import { inactiveCommLock } from "@/lib/rules/comm-rules";
 import { formatDate } from "@/lib/rules/term";
 import { formToObject } from "@/lib/validation/master";
 import { MeetingSchema } from "@/lib/validation/meeting";
@@ -25,6 +26,8 @@ export async function createMeeting(_prev: unknown, formData: FormData): Promise
     const comm = await prisma.tB_Comm.findUnique({ where: { comm_id: commId } });
     if (!comm) return fail("위원회를 찾을 수 없습니다.");
     assertPermission(canEditComm(actor, { mngUserId: comm.mng_user_id }), DENIED);
+    const locked = inactiveCommLock(comm.comm_activ);
+    if (locked) return fail(locked);
 
     const parsed = MeetingSchema.safeParse(formToObject(formData));
     if (!parsed.success) return fromZodError(parsed.error);
@@ -46,6 +49,8 @@ export async function updateMeeting(_prev: unknown, formData: FormData): Promise
     const before = await prisma.tB_Meeting.findUnique({ where: { meeting_id: id }, include: { comm: true } });
     if (!before) return fail("회의를 찾을 수 없습니다.");
     assertPermission(canEditComm(actor, { mngUserId: before.comm.mng_user_id }), DENIED);
+    const locked = inactiveCommLock(before.comm.comm_activ);
+    if (locked) return fail(locked);
 
     const parsed = MeetingSchema.safeParse(formToObject(formData));
     if (!parsed.success) return fromZodError(parsed.error);
@@ -67,6 +72,8 @@ export async function deleteMeeting(id: string): Promise<ActionResult> {
     const before = await prisma.tB_Meeting.findUnique({ where: { meeting_id: id }, include: { comm: true } });
     if (!before) return fail("회의를 찾을 수 없습니다.");
     assertPermission(canEditComm(actor, { mngUserId: before.comm.mng_user_id }), DENIED);
+    const locked = inactiveCommLock(before.comm.comm_activ);
+    if (locked) return fail(locked);
 
     const { comm, ...beforeRow } = before;
     await prisma.$transaction(async (tx) => {

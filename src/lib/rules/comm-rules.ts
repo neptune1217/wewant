@@ -133,3 +133,14 @@ export function resubmitBlock(status: CommStatus): string | null {
       return "비활성 위원회는 다시 요청할 수 없습니다.";
   }
 }
+
+/**
+ * 비활성(폐지·운영 중단) 위원회의 위원 명부·회의내역 변경 잠금. 활성이면 null.
+ * 위촉·해촉·연임·직위 변경·위촉 삭제·엑셀 일괄 등록·회의 등록/수정/삭제를 모두 막는다(조회는 된다).
+ * 바꿔야 하면 위원회를 먼저 다시 활성화한다.
+ */
+export function inactiveCommLock(commActive: boolean): string | null {
+  return commActive
+    ? null
+    : "비활성(폐지·운영 중단) 위원회는 위원·회의 정보를 바꿀 수 없습니다. 바꿔야 하면 먼저 위원회를 다시 활성화하세요.";
+}

@@ -10,6 +10,7 @@ import { fail, ok, userAction, type ActionResult } from "@/lib/action-result";
 import { prisma } from "@/lib/db";
 import { applyRoster, checkRoster, MAX_FILE_BYTES, readRosterWorkbook } from "@/lib/import-roster";
 import { assertPermission, canEditComm } from "@/lib/permissions";
+import { inactiveCommLock } from "@/lib/rules/comm-rules";
 import type { ImportResult } from "@/lib/rules/import-rules";
 
 const NO_PERMISSION = "이 위원회의 위원을 관리할 권한이 없습니다.";
@@ -36,7 +37,8 @@ async function checkFile(
   comm: { comm_id: string; comm_activ: boolean },
   formData: FormData,
 ): Promise<{ result: ImportResult } | { error: string }> {
-  if (!comm.comm_activ) return { error: "비활성 위원회에는 가져올 수 없습니다." };
+  const locked = inactiveCommLock(comm.comm_activ);
+  if (locked) return { error: locked };
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { error: "엑셀 파일을 고르세요." };
   if (file.size > MAX_FILE_BYTES) return { error: "파일이 너무 큽니다(1MB 이하)." };

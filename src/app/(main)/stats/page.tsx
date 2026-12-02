@@ -87,8 +87,8 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
           </div>
         ))}
       </div>
-      <MeetingPerformance comms={extra.meetingComms} thisYear={todayKST().getUTCFullYear()} />
       {stats.units && <UnitChart unitKind={unitKind} unitLabel={unitKind === "국소별" ? "국소" : "부서"} data={stats.units} />}
+      <MeetingPerformance comms={extra.meetingComms} thisYear={todayKST().getUTCFullYear()} />
       <StatsCharts stats={stats} />
     </section>
   );

@@ -1,4 +1,4 @@
-import { FileSpreadsheet } from "lucide-react";
+import { FileSpreadsheet, Lock } from "lucide-react";
 import { PageHeader, Panel } from "@/components/page-header";
 import { PageCrumbs } from "@/components/layout/shell-context";
 import type { Metadata } from "next";
@@ -64,6 +64,8 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
     );
   }
 
+  // 비활성(폐지·운영 중단) 위원회는 위원 명부·회의내역을 조회만 (서버 동작도 inactiveCommLock으로 막는다)
+  const canEditRecords = canEdit && comm.comm_activ;
   const status = commStatus({ active: comm.comm_activ, approved: comm.comm_approved, rejected: comm.rejected_at !== null });
   const dept = comm.dept.parent ? `${comm.dept.parent.dept_name} > ${comm.dept.dept_name}` : comm.dept.dept_name;
   const info: [string, string][] = [
@@ -133,6 +135,16 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
         </div>
       )}
 
+      {canEdit && !comm.comm_activ && (
+        <p role="status" className="flex items-start gap-2 rounded-md border border-border bg-muted/60 px-3 py-2 text-sm">
+          <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span>
+            <b>비활성(폐지·운영 중단) 위원회</b>입니다. 위원 명부와 회의내역은 조회만 할 수 있습니다. 바꿔야 하면 먼저 위쪽
+            &lsquo;활성화&rsquo;로 위원회를 다시 활성화하세요.
+          </span>
+        </p>
+      )}
+
       {!canEdit && (
         <p className="rounded-md border border-brand-soft bg-info-soft text-brand px-3 py-2 text-sm">
           읽기 전용 열람 중입니다{myViewUntil ? ` — ${myViewUntil}까지` : ""}. 수정·위촉은 담당자({comm.mng_user.user_name})와
@@ -154,20 +166,17 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-section-title text-lg">위원 명부</h2>
-          {canEdit && comm.comm_activ && (
+          {canEditRecords && (
             <Link href={`/committees/${comm.comm_id}/import`} className={buttonVariants({ variant: "outline", size: "sm" })}>
               <FileSpreadsheet aria-hidden /> 엑셀로 일괄 등록
             </Link>
           )}
         </div>
-        {!comm.comm_activ && (
-          <p className="text-sm text-muted-foreground">비활성 위원회입니다. 명부 조회는 되지만 신규 위촉은 할 수 없습니다.</p>
-        )}
         <Roster
-          rows={await loadRosterRows(comm.comm_id, user, canEdit)}
-          canEdit={canEdit}
+          rows={await loadRosterRows(comm.comm_id, user, canEditRecords)}
+          canEdit={canEditRecords}
           options={
-            canEdit
+            canEditRecords
               ? {
                   commId: comm.comm_id,
                   commActive: comm.comm_activ,
@@ -189,7 +198,7 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
         <Meetings
           commId={comm.comm_id}
           rows={await loadMeetingRows(comm.comm_id)}
-          canEdit={canEdit}
+          canEdit={canEditRecords}
           thisYear={todayKST().getUTCFullYear()}
         />
       </div>

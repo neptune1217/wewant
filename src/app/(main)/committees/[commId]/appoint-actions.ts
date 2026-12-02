@@ -12,6 +12,7 @@ import { fail, fromZodError, needsConfirm, ok, userAction, type ActionResult } f
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { currentAppointedCount } from "@/lib/duplicates";
+import { inactiveCommLock } from "@/lib/rules/comm-rules";
 import { assertPermission, canEditComm } from "@/lib/permissions";
 import {
   capacityWarning,
@@ -77,7 +78,8 @@ export async function createAppoint(_prev: unknown, formData: FormData): Promise
     const comm = await prisma.tB_Comm.findUnique({ where: { comm_id: input.comm_id } });
     if (!comm) return fail("위원회를 찾을 수 없습니다.");
     assertPermission(canEditComm(actor, { mngUserId: comm.mng_user_id }), NO_PERMISSION);
-    if (!comm.comm_activ) return fail("비활성 위원회에는 위촉할 수 없습니다.");
+    const locked = inactiveCommLock(comm.comm_activ);
+    if (locked) return fail(locked);
 
     const [pos, appos] = await Promise.all([
       prisma.tB_Pos.findUnique({ where: { pos_id: input.pos_id }, include: { person: true } }),
@@ -150,6 +152,8 @@ export async function dismissAppoint(_prev: unknown, formData: FormData): Promis
     const before = await loadAppoint(input.appoint_id);
     if (!before) return fail("위촉 건을 찾을 수 없습니다.");
     assertPermission(canEditComm(actor, { mngUserId: before.comm.mng_user_id }), NO_PERMISSION);
+    const locked = inactiveCommLock(before.comm.comm_activ);
+    if (locked) return fail(locked);
     if (!before.appoint_activ) return fail("이미 해촉된 위촉 건입니다.");
     const dateError = checkDismissDate(before.appoint_start, input.appoint_end);
     if (dateError) return fail(dateError, { appoint_end: dateError });
@@ -184,8 +188,9 @@ export async function reappoint(_prev: unknown, formData: FormData): Promise<Act
     const before = await loadAppoint(parsed.data.appoint_id);
     if (!before) return fail("위촉 건을 찾을 수 없습니다.");
     assertPermission(canEditComm(actor, { mngUserId: before.comm.mng_user_id }), NO_PERMISSION);
+    const locked = inactiveCommLock(before.comm.comm_activ);
+    if (locked) return fail(locked);
     if (!before.appoint_activ) return fail("해촉된 위촉 건은 연임할 수 없습니다.");
-    if (!before.comm.comm_activ) return fail("비활성 위원회에서는 연임할 수 없습니다.");
     if (before.appoint_type !== AppointType.APPOINTED) return fail("당연직은 연임 대상이 아닙니다.");
 
     const next = nextTermDates(before.expire_due, before.comm.term_yr);
@@ -251,6 +256,8 @@ export async function changeApposition(_prev: unknown, formData: FormData): Prom
     const before = await loadAppoint(input.appoint_id);
     if (!before) return fail("위촉 건을 찾을 수 없습니다.");
     assertPermission(canEditComm(actor, { mngUserId: before.comm.mng_user_id }), NO_PERMISSION);
+    const locked = inactiveCommLock(before.comm.comm_activ);
+    if (locked) return fail(locked);
     if (!before.appoint_activ) return fail("해촉된 위촉 건은 바꿀 수 없습니다.");
     if (input.appos_id === before.appos_id) return fail("지금과 같은 직위입니다.", { appos_id: "다른 직위를 고르세요." });
     const appos = await prisma.tB_Ap_Position.findUnique({ where: { appos_id: input.appos_id } });
@@ -316,6 +323,8 @@ export async function changeAffiliation(_prev: unknown, formData: FormData): Pro
     const before = await loadAppoint(input.appoint_id);
     if (!before) return fail("위촉 건을 찾을 수 없습니다.");
     assertPermission(canEditComm(actor, { mngUserId: before.comm.mng_user_id }), NO_PERMISSION);
+    const locked = inactiveCommLock(before.comm.comm_activ);
+    if (locked) return fail(locked);
     if (!before.appoint_activ) return fail("해촉된 위촉 건은 바꿀 수 없습니다.");
     if (input.pos_id === before.pos_id) return fail("지금과 같은 소속직위입니다.", { pos_id: "다른 소속직위를 고르세요." });
 
@@ -381,6 +390,8 @@ export async function deleteAppoint(appointId: string): Promise<ActionResult> {
     });
     if (!before) return fail("위촉 건을 찾을 수 없습니다.");
     assertPermission(canEditComm(actor, { mngUserId: before.comm.mng_user_id }), NO_PERMISSION);
+    const locked = inactiveCommLock(before.comm.comm_activ);
+    if (locked) return fail(locked);
 
     const personId = before.pos.person_id;
     const chain = await prisma.tB_Appoint.findMany({

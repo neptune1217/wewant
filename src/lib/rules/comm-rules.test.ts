@@ -6,6 +6,7 @@ import {
   checkCommUpdate,
   commStatus,
   decisionBlock,
+  inactiveCommLock,
   resubmitBlock,
   capacityRangeError,
   defaultInstType,
@@ -166,5 +167,14 @@ describe("등록 승인 요청 처리 — 승인·반려는 승인 대기일 때
     expect(RejectSchema.safeParse({ reject_reason: "  " }).success).toBe(false);
     expect(RejectSchema.safeParse({ reject_reason: "가".repeat(201) }).success).toBe(false);
     expect(RejectSchema.parse({ reject_reason: " 근거 법령명이 빠졌습니다. " }).reject_reason).toBe("근거 법령명이 빠졌습니다.");
+  });
+});
+
+describe("비활성(폐지·운영 중단) 위원회는 위원·회의 정보를 바꿀 수 없다", () => {
+  it("활성이면 막지 않는다", () => {
+    expect(inactiveCommLock(true)).toBeNull();
+  });
+  it("비활성이면 이유와 함께 막는다", () => {
+    expect(inactiveCommLock(false)).toMatch(/비활성.*다시 활성화/);
   });
 });
