@@ -47,13 +47,22 @@ function DialogOverlay({
   )
 }
 
+/**
+ * 대화상자 본문.
+ * 입력하다가 실수로 바깥(어두운 배경)을 눌러 창이 닫히고 입력한 내용이 날아가지 않도록,
+ * 기본으로 **바깥을 눌러도 닫히지 않는다** — 취소·X 버튼(또는 Esc 키)으로만 닫는다.
+ * 읽기만 하는 창에서 바깥 클릭으로 닫고 싶으면 closeOnOutsideClick을 준다.
+ */
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  closeOnOutsideClick = false,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  closeOnOutsideClick?: boolean
 }) {
   return (
     <DialogPortal>
@@ -64,6 +73,10 @@ function DialogContent({
           "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto overscroll-contain -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-5 text-sm text-popover-foreground shadow-xl shadow-brand-navy/10 ring-1 ring-border duration-150 outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
+        onInteractOutside={(e) => {
+          onInteractOutside?.(e)
+          if (!closeOnOutsideClick) e.preventDefault()
+        }}
         {...props}
       >
         {children}
@@ -76,7 +89,7 @@ function DialogContent({
             >
               <XIcon
               />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">닫기</span>
             </Button>
           </DialogPrimitive.Close>
         )}

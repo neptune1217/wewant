@@ -168,6 +168,15 @@ test("총괄: 모든 위원회 수정·모든 사용자 정보·관리 화면 �
   await expect(page.getByRole("heading", { name: "박자치 님 정보" })).toBeVisible();
   await page.goto("/admin/users");
   await expect(page.getByRole("button", { name: "사용자 등록" })).toBeVisible();
+  // 입력 중 바깥(어두운 배경)을 눌러도 창이 닫히지 않고 입력이 남는다 — X 버튼으로만 닫힘
+  const form = page.getByRole("dialog");
+  await clickUntilVisible(page.getByRole("button", { name: "사용자 등록" }), form);
+  await form.getByLabel("이름").fill("바깥클릭시험");
+  await page.mouse.click(5, 5);
+  await expect(form).toBeVisible();
+  await expect(form.getByLabel("이름")).toHaveValue("바깥클릭시험");
+  await form.getByRole("button", { name: "닫기" }).click();
+  await expect(form).toHaveCount(0);
   const res = await page.request.get("/committees/c00003/import/template");
   expect(res.status()).toBe(200);
   await page.context().close();
