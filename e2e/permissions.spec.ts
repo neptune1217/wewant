@@ -177,6 +177,10 @@ test("총괄: 모든 위원회 수정·모든 사용자 정보·관리 화면 �
   await expect(form.getByLabel("이름")).toHaveValue("바깥클릭시험");
   await form.getByRole("button", { name: "닫기" }).click();
   await expect(form).toHaveCount(0);
+  // 날짜 칸은 연도를 4자리로 막아(max 9999-12-31) 1980을 치면 바로 월로 넘어간다.
+  // (실제 타이핑 동작은 브라우저마다 달라 여기서는 설정만 확인 — 사람 입력은 브라우저 창에서 확인함)
+  await page.goto("/committees/duplicates");
+  await expect(page.getByLabel("생년월일 (선택)")).toHaveAttribute("max", "9999-12-31");
   const res = await page.request.get("/committees/c00003/import/template");
   expect(res.status()).toBe(200);
   await page.context().close();
