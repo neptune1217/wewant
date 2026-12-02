@@ -147,6 +147,7 @@
 - 계정 잠금: `src/lib/auth.ts`의 `hooks`(before: 잠김 거부, after: 실패 횟수·잠금). 규칙 `rules/login-rules.ts`. 해제는 `admin/users`의 `unlockUser`, 비상 `npm run user:unlock -- 아이디`
 - 세션 만료: `permissions.ts`의 `checkSession`이 `rules/session-rules.ts`로 판정(30분 미사용·8시간). Better Auth 자체 연장은 끔(updateAge = expiresIn)
 - 운영: `Dockerfile`(runner·tools) + `docker-compose.yml`(db·migrate·app·backup, tools는 profile). 개발은 `npm run db:up`(DB만). 운영 첫 시드는 `SEED_MODE=base SEED_ONLY_IF_EMPTY=true`
+- **포트: 운영(Docker) 3000번, 개발 서버 3001번(`npm run dev`), Playwright 3100번** — 셋을 함께 켤 수 있다. 개발 서버의 로그인 주소는 `.env.development`(`BETTER_AUTH_URL=http://localhost:3001`, 비밀값 없음·커밋함, 개발 모드에서만 읽힘). 운영의 `BETTER_AUTH_URL`은 `.env`(3000). 같은 폴더에서 개발 서버를 두 개 띄우지 않는다(`.next`를 함께 써서 엉킴)
 - `next.config.ts`: `output: "standalone"`, `distDir`는 `NEXT_DIST_DIR`(Playwright는 `.next-e2e`)
 - Playwright: `npm run e2e` — 테스트 전용 DB `wewant_e2e`를 매번 지우고 다시 만든 뒤(이름 확인 후) 포트 3100에서 실행. Prisma는 AI가 `migrate reset`을 실행하면 막으므로 `drop database` + `migrate deploy`로 한다
 - 백업 스크립트 `scripts/backup.sh`·`backup-loop.sh`·`restore.sh`는 LF 줄바꿈 유지(`.gitattributes`)
@@ -172,7 +173,6 @@
 ## 임기 방식 (2026-12-02)
 - `TB_Comm.term_mode`(고정·없음·회의별), `term_yr`·`reappoint_num`은 고정일 때만(그 밖에는 null). 규칙 `rules/term-mode-rules.ts`(resolveExpireDueByMode·reappointBlock·inExpiryAlerts·termModeWarning·meetingAppointError, 테스트 있음) — **만료 예정일은 `resolveExpireDueByMode`로 구한다**(term_yr가 null일 수 있음)
 - 회의별 위촉: 위촉 건 `meeting_id`(회의 연결, 필수), 신규 위촉 창에서 회의를 고르면 위촉일=회의일·심의 종료일 기본=회의일. 명부 "회의 종료 해촉" → `dismissByMeeting`. 임기만료 알림(홈·상단 알림)에서 제외. 연결된 위촉 건이 있는 회의는 삭제 거부
-- 3000번 포트가 다른 대화의 개발 서버에 잡혀 있으면 `.claude/launch.json`의 `wewant-dev-3001`(빌드 폴더 `.next-3001`)로 확인한다
 
 ## 회의내역 (2026-12-01)
 - 테이블 `TB_Meeting`(`m00001`), 위원회 상세의 위원 명부 아래 `committees/[commId]/meetings.tsx`. 서버 동작 `meeting-actions.ts`(createMeeting·updateMeeting·deleteMeeting, 담당자·총괄만 `canEditComm`)

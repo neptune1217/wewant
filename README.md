@@ -56,7 +56,8 @@ npm run db:seed
 npm run db:studio
 ```
 
-7. 웹 화면 실행 → 브라우저에서 http://localhost:3000
+7. 웹 화면 실행(개발 서버) → 브라우저에서 http://localhost:3001
+   - 개발 서버는 3001번, Docker 운영 서버는 3000번이라 둘을 함께 켜 둘 수 있습니다(로그인 주소는 `.env.development`)
    - 아이디 `u00001`(총괄) 또는 `u00002`~`u00008`(부서), 비밀번호는 `.env`의 `SEED_DEFAULT_PASSWORD`
    - 처음 로그인하면 비밀번호 변경 화면이 나옵니다
 
