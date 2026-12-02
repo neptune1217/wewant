@@ -63,7 +63,8 @@ export async function loadNotifications(user: CurrentUser): Promise<Notification
         appoint_activ: true,
         appoint_type: "APPOINTED",
         expire_due: { not: null, lte: new Date(todayKST().getTime() + 7 * 86_400_000) },
-        comm: { comm_activ: true, ...(isAdmin(user) ? {} : { mng_user_id: user.userId }) },
+        // 회의별 위촉 위원회는 임기만료 알림에서 뺀다(회의 종료 해촉으로 처리)
+        comm: { comm_activ: true, term_mode: { not: "PER_MEETING" }, ...(isAdmin(user) ? {} : { mng_user_id: user.userId }) },
       },
       select: {
         appoint_id: true,

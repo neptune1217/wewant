@@ -25,8 +25,23 @@ export type CommEditPayload = {
   member_cap: number;
   /** 범위 정원의 최소 정원 (고정 정원이면 null) */
   member_cap_min: number | null;
-  term_yr: number;
-  reappoint_num: number;
+  /** 임기 방식: 고정 임기 / 임기 없음(당연직만) / 회의별 위촉 */
+  term_mode: "FIXED" | "NONE" | "PER_MEETING";
+  /** 고정 임기일 때만 (그 밖에는 null) */
+  term_yr: number | null;
+  reappoint_num: number | null;
+};
+
+const TERM_MODE_OPTIONS = [
+  { value: "FIXED", label: "고정 임기 (예: 2년)" },
+  { value: "NONE", label: "임기 없음 (위원이 모두 당연직)" },
+  { value: "PER_MEETING", label: "회의별 위촉 (안건 심의가 끝나면 해촉)" },
+];
+
+const TERM_MODE_HINT: Record<string, string> = {
+  FIXED: "위촉직 만료 예정일 = 위촉일 + 임기 − 1일, 연임할 수 있습니다.",
+  NONE: "임기·연임이 없습니다. 위촉직을 넣으면 확인 경고가 나옵니다.",
+  PER_MEETING: "회의 때마다 위촉합니다. 위촉일은 회의일, 만료 예정일은 심의가 끝나는 날(며칠 뒤도 가능). 연임 없음, 임기만료 알림 제외.",
 };
 
 export type CommFormOptions = {
@@ -114,6 +129,7 @@ function CommFields({
 }) {
   const [basis, setBasis] = useState<string>(current?.inst_basis ?? "ORDINANCE");
   const [capMode, setCapMode] = useState<string>(current?.member_cap_min != null ? "RANGE" : "FIXED");
+  const [termMode, setTermMode] = useState<string>(current?.term_mode ?? "FIXED");
 
   return (
     <div className="grid max-h-[60vh] gap-4 overflow-y-auto pr-1 sm:grid-cols-2">
@@ -202,24 +218,33 @@ function CommFields({
           <Input id="member_cap" name="member_cap" type="number" min={1} defaultValue={current?.member_cap} required />
         </FormField>
       )}
-      <FormField
-        name="term_yr"
-        label="임기 (년)"
-        hint={current ? "바꾸면 새 위촉부터 적용됩니다." : undefined}
-        required
-      >
-        <Input id="term_yr" name="term_yr" type="number" min={1} max={10} defaultValue={current?.term_yr ?? 2} required />
-      </FormField>
-      <FormField name="reappoint_num" label="연임 가능횟수" hint="0이면 연임할 수 없습니다." required>
-        <Input
-          id="reappoint_num"
-          name="reappoint_num"
-          type="number"
-          min={0}
-          defaultValue={current?.reappoint_num ?? 1}
+      <div className="sm:col-span-2">
+        <FormField
+          name="term_mode"
+          label="임기 방식"
+          hint={TERM_MODE_HINT[termMode] + (current ? " 바꾸면 새 위촉부터 적용됩니다." : "")}
           required
-        />
-      </FormField>
+        >
+          <SelectField name="term_mode" value={termMode} onValueChange={setTermMode} options={TERM_MODE_OPTIONS} />
+        </FormField>
+      </div>
+      {termMode === "FIXED" && (
+        <>
+          <FormField name="term_yr" label="임기 (년)" required>
+            <Input id="term_yr" name="term_yr" type="number" min={1} max={10} defaultValue={current?.term_yr ?? 2} required />
+          </FormField>
+          <FormField name="reappoint_num" label="연임 가능횟수" hint="0이면 연임할 수 없습니다." required>
+            <Input
+              id="reappoint_num"
+              name="reappoint_num"
+              type="number"
+              min={0}
+              defaultValue={current?.reappoint_num ?? 1}
+              required
+            />
+          </FormField>
+        </>
+      )}
     </div>
   );
 }

@@ -36,3 +36,4 @@ npm-debug.log*
 
 # Playwright 테스트 서버 빌드 폴더
 /.next-e2e/
+/.next-3001/

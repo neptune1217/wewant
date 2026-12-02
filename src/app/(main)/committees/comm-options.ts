@@ -22,6 +22,7 @@ export function toCommEditPayload(c: TB_Comm): CommEditPayload {
     op_type: c.op_type,
     member_cap: c.member_cap,
     member_cap_min: c.member_cap_min,
+    term_mode: c.term_mode,
     term_yr: c.term_yr,
     reappoint_num: c.reappoint_num,
   };

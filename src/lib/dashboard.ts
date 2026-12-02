@@ -17,6 +17,7 @@ import {
   type Ratios,
 } from "@/lib/rules/dashboard-rules";
 import { formatDate } from "@/lib/rules/term";
+import { inExpiryAlerts } from "@/lib/rules/term-mode-rules";
 
 export type CommSummary = {
   commId: string;
@@ -58,6 +59,7 @@ export async function loadDashboard(user: CurrentUser): Promise<Dashboard> {
       comm_name: true,
       mng_user_id: true,
       comm_approved: true,
+      term_mode: true,
       member_cap: true,
       member_cap_min: true,
       meetings: { select: { meeting_date: true } },
@@ -98,7 +100,8 @@ export async function loadDashboard(user: CurrentUser): Promise<Dashboard> {
     });
 
   const alerts = expiryAlerts(
-    comms.flatMap((c) =>
+    // 회의별 위촉 위원회는 임기만료 알림 대신 "회의 종료 해촉"으로 처리한다
+    comms.filter((c) => inExpiryAlerts(c.term_mode)).flatMap((c) =>
       c.appoints.map((a) => ({
         appointId: a.appoint_id,
         type: a.appoint_type,

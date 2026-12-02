@@ -21,6 +21,10 @@ const intField = (label: string, min: number, max: number) =>
     .min(min, `${label}은(는) ${min} 이상입니다.`)
     .max(max, `${label}은(는) ${max} 이하입니다.`);
 
+/** 빈 칸이면 null인 정수 */
+const optionalInt = (label: string, min: number, max: number) =>
+  z.preprocess((v) => (v === "" || v === undefined || v === null ? null : v), intField(label, min, max).nullable()).default(null);
+
 export const CommSchema = z
   .object({
     comm_name: z.string().trim().min(1, "위원회명을 입력하세요.").max(100, "위원회명은 100자 이하입니다."),
@@ -35,10 +39,16 @@ export const CommSchema = z
     cap_mode: z.enum(["FIXED", "RANGE"]).default("FIXED"),
     member_cap: intField("정원", 1, 500),
     member_cap_min: z.preprocess((v) => (v === "" || v === undefined ? null : v), intField("최소 정원", 1, 500).nullable()).default(null),
-    term_yr: intField("임기년수", 1, 10),
-    reappoint_num: intField("연임 가능횟수", 0, 20),
+    /** 임기 방식: 고정 임기 / 임기 없음(당연직만) / 회의별 위촉. 임기·연임 칸은 고정 임기일 때만 받는다 */
+    term_mode: z.enum(["FIXED", "NONE", "PER_MEETING"], { message: "임기 방식을 고르세요." }).default("FIXED"),
+    term_yr: optionalInt("임기년수", 1, 10),
+    reappoint_num: optionalInt("연임 가능횟수", 0, 20),
   })
   .superRefine((v, ctx) => {
+    if (v.term_mode === "FIXED") {
+      if (v.term_yr === null) ctx.addIssue({ code: "custom", path: ["term_yr"], message: "임기년수를 입력하세요." });
+      if (v.reappoint_num === null) ctx.addIssue({ code: "custom", path: ["reappoint_num"], message: "연임 가능횟수를 입력하세요." });
+    }
     const err = legalBasisError(v.inst_basis, v.legal_1, v.legal_2);
     if (err) ctx.addIssue({ code: "custom", path: [err.field], message: err.message });
     if (v.cap_mode === "RANGE") {
@@ -51,7 +61,13 @@ export const CommSchema = z
     }
   })
   // 고정 정원이면 최소 정원은 비운다. cap_mode는 DB에 없는 칸이라 뺀다
-  .transform(({ cap_mode, ...v }) => ({ ...v, member_cap_min: cap_mode === "RANGE" ? v.member_cap_min : null }));
+  // 임기 없음·회의별 위촉이면 임기·연임 칸은 비운다
+  .transform(({ cap_mode, ...v }) => ({
+    ...v,
+    member_cap_min: cap_mode === "RANGE" ? v.member_cap_min : null,
+    term_yr: v.term_mode === "FIXED" ? v.term_yr : null,
+    reappoint_num: v.term_mode === "FIXED" ? v.reappoint_num : null,
+  }));
 
 export type CommInput = z.infer<typeof CommSchema>;
 

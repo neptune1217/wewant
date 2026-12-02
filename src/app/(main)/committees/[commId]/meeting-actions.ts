@@ -74,6 +74,10 @@ export async function deleteMeeting(id: string): Promise<ActionResult> {
     assertPermission(canEditComm(actor, { mngUserId: before.comm.mng_user_id }), DENIED);
     const locked = inactiveCommLock(before.comm.comm_activ);
     if (locked) return fail(locked);
+    const linked = await prisma.tB_Appoint.count({ where: { meeting_id: id } });
+    if (linked > 0) {
+      return fail(`이 회의로 위촉된 위촉 기록이 ${linked}건 있어 지울 수 없습니다. 위원 명부에서 그 위촉 건을 먼저 삭제하세요.`);
+    }
 
     const { comm, ...beforeRow } = before;
     await prisma.$transaction(async (tx) => {

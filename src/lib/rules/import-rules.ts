@@ -8,7 +8,8 @@
  */
 import { capacityWarning } from "./appoint-rules";
 import { newAppointDupWarning } from "./duplicate-rules";
-import { formatDate, parseDate, resolveExpireDue } from "./term";
+import { formatDate, parseDate } from "./term";
+import { resolveExpireDueByMode, termModeWarning, type TermMode } from "./term-mode-rules";
 
 export const MAX_IMPORT_ROWS = 500;
 
@@ -142,7 +143,10 @@ export function parseImportRow(raw: RawRow): { row: ParsedRow } | { errors: stri
 
 /** 검사에 필요한 DB 상황 */
 export type ImportContext = {
-  termYr: number;
+  /** 위원회 임기 방식 (생략하면 고정 임기) */
+  termMode?: TermMode;
+  /** 고정 임기일 때 임기년수 (그 밖에는 null) */
+  termYr: number | null;
   /** 정원(범위 정원이면 최대 정원) */
   memberCap: number;
   /** 범위 정원의 최소 정원 (고정 정원이면 생략·null) */
@@ -234,7 +238,18 @@ export function validateImport(rawRows: RawRow[], ctx: ImportContext): ImportRes
     if (r.type === "APPOINTED" && r.kind === "BY_ELECT" && !r.expireManual) {
       errors.push("보궐 위촉은 만료 예정일(전임자의 남은 임기)을 직접 입력하세요.");
     }
-    const expire = resolveExpireDue({ appointType: r.type, start: r.start, termYr: ctx.termYr, manual: r.expireManual });
+    const termMode = ctx.termMode ?? "FIXED";
+    // 회의별 위촉 위원회의 위촉직은 어느 회의 때문인지 파일로는 알 수 없다 → 화면에서 회의를 골라 위촉
+    if (termMode === "PER_MEETING" && r.type === "APPOINTED") {
+      errors.push("회의별 위촉 위원회의 위촉직은 파일로 등록할 수 없습니다. 위원 명부에서 회의를 골라 위촉하세요.");
+    }
+    const expire = resolveExpireDueByMode({
+      mode: termMode,
+      appointType: r.type,
+      start: r.start,
+      termYr: ctx.termYr,
+      manual: r.expireManual,
+    });
     if ("error" in expire) errors.push(expire.error);
     if (r.type === "EX_OFFICIO" && r.expireManual) notes.push("당연직은 만료 예정일이 없어 입력값을 쓰지 않습니다.");
 
@@ -244,6 +259,8 @@ export function validateImport(rawRows: RawRow[], ctx: ImportContext): ImportRes
 
     const cap = capacityWarning(ctx.activeCount + accepted, ctx.memberCap, ctx.memberCapMin ?? null);
     if (cap) warnings.push(cap);
+    const modeWarn = termModeWarning(termMode, r.type);
+    if (modeWarn) warnings.push(modeWarn);
     const dup = newAppointDupWarning(person?.appointedCount ?? 0, r.type);
     if (dup) warnings.push(dup);
     accepted++;

@@ -65,7 +65,19 @@ export const NewAppointSchema = z.object({
   appoint_kind: z.enum(["NEW", "BY_ELECT"], { message: "위촉 구분을 고르세요." }),
   appoint_start: dateField("위촉일"),
   expire_due: optionalDate("만료 예정일"),
+  /** 회의별 위촉 위원회: 어느 회의 때문에 위촉하는지 (그 밖에는 비움) */
+  meeting_id: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : null)),
   confirm_warnings: confirmFlag,
+});
+
+/** 회의 종료 일괄 해촉 — 그 회의로 위촉된 재임 중 위원을 한꺼번에 (사유는 임기만료) */
+export const MeetingDismissSchema = z.object({
+  meeting_id: id("회의"),
+  appoint_end: dateField("해촉일"),
 });
 
 export const DismissSchema = z.object({

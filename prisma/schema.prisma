@@ -41,6 +41,13 @@ enum OpType {
   NON_STANDING @map("비상설")
 }
 
+/// 위원회 임기 방식: 고정 임기 / 임기 없음(당연직만) / 회의별 위촉(안건 심의가 끝나면 해촉)
+enum TermMode {
+  FIXED       @map("고정")
+  NONE        @map("없음")
+  PER_MEETING @map("회의별")
+}
+
 enum MeetingType {
   REGULAR @map("정기회의")
   EXTRA   @map("임시회의")
@@ -217,10 +224,10 @@ model TB_Verification {
 /// 위원회. 편집 권한은 mng_user_id 한 사람(과 총괄)에게만 있다.
 /// 부서 계정이 등록하면 승인 대기(comm_approved = false)이며 총괄이 승인해야 통계 등 집계에 포함된다.
 model TB_Comm {
-  comm_id       String    @id @default(dbgenerated("('c'::text || lpad((nextval('tb_comm_seq'::regclass))::text, 5, '0'::text))"))
-  comm_name     String
-  dept_id       String
-  mng_user_id   String
+  comm_id        String    @id @default(dbgenerated("('c'::text || lpad((nextval('tb_comm_seq'::regclass))::text, 5, '0'::text))"))
+  comm_name      String
+  dept_id        String
+  mng_user_id    String
   /// 설치근거 (법령·조례·규칙·훈령·기타)
   inst_basis     InstBasis
   /// 설치유형 (강행·임의)
@@ -234,18 +241,20 @@ model TB_Comm {
   member_cap     Int
   /// 범위 정원의 최소 정원. 고정 정원이면 null
   member_cap_min Int?
-  term_yr       Int
-  reappoint_num Int
-  comm_activ    Boolean   @default(true)
-  comm_approved Boolean   @default(false)
-  approved_by   String?
-  approved_at   DateTime? @db.Timestamptz(3)
+  term_mode      TermMode  @default(FIXED)
+  /// 고정 임기일 때만 (임기 없음·회의별 위촉이면 null)
+  term_yr        Int?
+  reappoint_num  Int?
+  comm_activ     Boolean   @default(true)
+  comm_approved  Boolean   @default(false)
+  approved_by    String?
+  approved_at    DateTime? @db.Timestamptz(3)
   /// 반려(승인 전 총괄이 돌려보냄): 사유·처리자·일시. 다시 요청하면 셋 다 비운다
-  reject_reason String?
-  rejected_by   String?
-  rejected_at   DateTime? @db.Timestamptz(3)
-  created_at    DateTime  @default(now()) @db.Timestamptz(3)
-  updated_at    DateTime  @updatedAt @db.Timestamptz(3)
+  reject_reason  String?
+  rejected_by    String?
+  rejected_at    DateTime? @db.Timestamptz(3)
+  created_at     DateTime  @default(now()) @db.Timestamptz(3)
+  updated_at     DateTime  @updatedAt @db.Timestamptz(3)
 
   dept        TB_Dept        @relation(fields: [dept_id], references: [dept_id], onDelete: Restrict)
   mng_user    TB_User        @relation("CommManager", fields: [mng_user_id], references: [id], onDelete: Restrict)
@@ -311,6 +320,8 @@ model TB_Appoint {
   comm_id       String
   pos_id        String
   appos_id      String
+  /// 회의별 위촉 위원회: 어느 회의 때문에 위촉했는지 (회의 종료 일괄 해촉용). 그 밖에는 null
+  meeting_id    String?
   appoint_type  AppointType
   appoint_kind  AppointKind
   appoint_start DateTime    @db.Date
@@ -321,11 +332,13 @@ model TB_Appoint {
   created_at    DateTime    @default(now()) @db.Timestamptz(3)
   updated_at    DateTime    @updatedAt @db.Timestamptz(3)
 
-  comm  TB_Comm        @relation(fields: [comm_id], references: [comm_id], onDelete: Restrict)
-  pos   TB_Pos         @relation(fields: [pos_id], references: [pos_id], onDelete: Restrict)
-  appos TB_Ap_Position @relation(fields: [appos_id], references: [appos_id], onDelete: Restrict)
+  comm    TB_Comm        @relation(fields: [comm_id], references: [comm_id], onDelete: Restrict)
+  pos     TB_Pos         @relation(fields: [pos_id], references: [pos_id], onDelete: Restrict)
+  appos   TB_Ap_Position @relation(fields: [appos_id], references: [appos_id], onDelete: Restrict)
+  meeting TB_Meeting?    @relation(fields: [meeting_id], references: [meeting_id], onDelete: Restrict)
 
   @@index([comm_id])
+  @@index([meeting_id])
   @@index([pos_id])
   @@index([appos_id])
 }
@@ -348,7 +361,8 @@ model TB_Meeting {
   created_at     DateTime      @default(now()) @db.Timestamptz(3)
   updated_at     DateTime      @updatedAt @db.Timestamptz(3)
 
-  comm TB_Comm @relation(fields: [comm_id], references: [comm_id], onDelete: Restrict)
+  comm     TB_Comm      @relation(fields: [comm_id], references: [comm_id], onDelete: Restrict)
+  appoints TB_Appoint[]
 
   @@index([comm_id, meeting_date])
 }

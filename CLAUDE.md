@@ -169,6 +169,11 @@
 - 글자로 찾아 고르는 선택칸은 `components/form/combo-field.tsx`(포함 검색). 필수 칸은 `FormField`에 `required`(빨간 *)
 - 삭제(잘못 입력): `deleteAppoint`(appoint-actions.ts), `deleteComm`(committees/actions.ts), 규칙 `rules/delete-rules.ts`. 위원회는 위촉 기록·회의내역이 모두 없을 때만 삭제
 
+## 임기 방식 (2026-12-02)
+- `TB_Comm.term_mode`(고정·없음·회의별), `term_yr`·`reappoint_num`은 고정일 때만(그 밖에는 null). 규칙 `rules/term-mode-rules.ts`(resolveExpireDueByMode·reappointBlock·inExpiryAlerts·termModeWarning·meetingAppointError, 테스트 있음) — **만료 예정일은 `resolveExpireDueByMode`로 구한다**(term_yr가 null일 수 있음)
+- 회의별 위촉: 위촉 건 `meeting_id`(회의 연결, 필수), 신규 위촉 창에서 회의를 고르면 위촉일=회의일·심의 종료일 기본=회의일. 명부 "회의 종료 해촉" → `dismissByMeeting`. 임기만료 알림(홈·상단 알림)에서 제외. 연결된 위촉 건이 있는 회의는 삭제 거부
+- 3000번 포트가 다른 대화의 개발 서버에 잡혀 있으면 `.claude/launch.json`의 `wewant-dev-3001`(빌드 폴더 `.next-3001`)로 확인한다
+
 ## 회의내역 (2026-12-01)
 - 테이블 `TB_Meeting`(`m00001`), 위원회 상세의 위원 명부 아래 `committees/[commId]/meetings.tsx`. 서버 동작 `meeting-actions.ts`(createMeeting·updateMeeting·deleteMeeting, 담당자·총괄만 `canEditComm`)
 - 연도별 목록(〈 2026년 〉, 처음은 올해), 규칙 `rules/meeting-rules.ts`(meetingsOfYear·meetingYearSummary·한글 표기), 입력 검사 `validation/meeting.ts` — 테스트 있음

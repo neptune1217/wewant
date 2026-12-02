@@ -1,7 +1,7 @@
 "use client";
 
 /** 위원 명부 — 재임/해촉, 소속직위, 위원회 내 직위, 위촉유형·구분, 위촉일, 만료 예정일, D-day, 연임횟수 */
-import { Archive, ArrowRightLeft, Briefcase, RefreshCw, Trash2, UserMinus, UserPen } from "lucide-react";
+import { Archive, ArrowRightLeft, Briefcase, CalendarCheck, RefreshCw, Trash2, UserMinus, UserPen } from "lucide-react";
 import { useState } from "react";
 import { DupWarningIcon, type DupWarningInfo } from "@/components/dup-warning-icon";
 import { DataTable } from "@/components/data-table/data-table";
@@ -14,8 +14,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDate, nextTermDates, parseDate } from "@/lib/rules/term";
+import { reappointBlock } from "@/lib/rules/term-mode-rules";
 import { cn } from "@/lib/utils";
-import { changeAffiliation, changeApposition, deleteAppoint, dismissAppoint, reappoint } from "./appoint-actions";
+import {
+  changeAffiliation,
+  changeApposition,
+  deleteAppoint,
+  dismissAppoint,
+  dismissByMeeting,
+  reappoint,
+} from "./appoint-actions";
 import { NewAppointDialog, PositionPicker } from "./new-appoint-dialog";
 import { updatePerson, type PersonHit } from "./person-actions";
 import { PersonFields, type PersonValues } from "./person-fields";
@@ -25,12 +33,29 @@ type Option = { value: string; label: string };
 export type RosterOptions = {
   commId: string;
   commActive: boolean;
-  termYr: number;
-  reappointNum: number;
+  /** 위원회 임기 방식 */
+  termMode: "FIXED" | "NONE" | "PER_MEETING";
+  /** 고정 임기일 때만 (그 밖에는 null) */
+  termYr: number | null;
+  reappointNum: number | null;
+  /** 회의별 위촉: 고를 수 있는 회의(최근 순)와 그 회의로 위촉되어 재임 중인 인원 */
+  meetings: MeetingOption[];
   memberCap: number;
   /** 오늘 (YYYY-MM-DD, 한국 시간) */
   today: string;
   apposOptions: Option[];
+};
+
+export type MeetingOption = {
+  id: string;
+  /** "2026-05-10 · 제1차 정기회의" */
+  label: string;
+  /** 회의일 YYYY-MM-DD */
+  date: string;
+  /** 이 회의로 위촉되어 재임 중인 위원 수 */
+  activeCount: number;
+  /** 그 위원들의 가장 늦은 심의 종료일(만료 예정일) — 일괄 해촉일 기본값 */
+  endDue: string | null;
 };
 
 export type RosterRow = {
@@ -84,6 +109,7 @@ function DdayBadge({ dday }: { dday: number | null }) {
 
 type Dialog =
   | { kind: "new" }
+  | { kind: "meetingDismiss" }
   | { kind: "dismiss" | "reappoint" | "appos" | "pos" | "person" | "delete"; row: RosterRow }
   | null;
 
@@ -91,10 +117,13 @@ export function Roster({
   rows,
   canEdit,
   options,
+  termMode,
 }: {
   rows: RosterRow[];
   canEdit: boolean;
   options: RosterOptions | null;
+  /** 위원회 임기 방식 (열람만 하는 사람에게도 칸 표시가 달라진다) */
+  termMode: RosterOptions["termMode"];
 }) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const close = (o: boolean) => !o && setDialog(null);
@@ -156,7 +185,7 @@ export function Roster({
     { accessorKey: "start", header: "위촉일" },
     {
       accessorKey: "expireDue",
-      header: "만료 예정일",
+      header: termMode === "PER_MEETING" ? "심의 종료일" : "만료 예정일",
       cell: ({ row }) =>
         row.original.active ? (
           (row.original.expireDue ?? "-")
@@ -174,7 +203,8 @@ export function Roster({
     {
       accessorKey: "reappointCount",
       header: "연임",
-      cell: ({ row }) => (row.original.type === "APPOINTED" ? `${row.original.reappointCount}회` : "-"),
+      // 연임은 고정 임기 위원회의 위촉직만
+      cell: ({ row }) => (termMode === "FIXED" && row.original.type === "APPOINTED" ? `${row.original.reappointCount}회` : "-"),
     },
     {
       accessorKey: "activeValue",
@@ -214,6 +244,7 @@ export function Roster({
         actionBar={
           canEdit && selected ? (
             <RosterActions
+              termMode={termMode}
               selected={selected}
               onClear={() => setPicked(null)}
               onOpen={(kind, row) => setDialog({ kind, row })}
@@ -222,7 +253,22 @@ export function Roster({
         }
         toolbar={
           canEdit && options?.commActive ? (
-            <Button onClick={() => setDialog({ kind: "new" })}>신규 위촉</Button>
+            <>
+              {options.termMode === "PER_MEETING" && (
+                <WithReason
+                  reason={options.meetings.some((m) => m.activeCount > 0) ? null : "회의로 위촉되어 재임 중인 위원이 없습니다"}
+                >
+                  <Button
+                    variant="outline"
+                    disabled={!options.meetings.some((m) => m.activeCount > 0)}
+                    onClick={() => setDialog({ kind: "meetingDismiss" })}
+                  >
+                    <CalendarCheck aria-hidden /> 회의 종료 해촉
+                  </Button>
+                </WithReason>
+              )}
+              <Button onClick={() => setDialog({ kind: "new" })}>신규 위촉</Button>
+            </>
           ) : undefined
         }
       />
@@ -230,6 +276,9 @@ export function Roster({
       {options && (
         <>
           <NewAppointDialog open={dialog?.kind === "new"} onOpenChange={close} options={options} />
+          {dialog?.kind === "meetingDismiss" && (
+            <MeetingDismissDialog meetings={options.meetings.filter((m) => m.activeCount > 0)} onOpenChange={close} />
+          )}
           {dialog && dialog.kind === "dismiss" && <DismissDialog row={dialog.row} today={options.today} onOpenChange={close} />}
           {dialog && dialog.kind === "reappoint" && (
             <ReappointDialog row={dialog.row} options={options} onOpenChange={close} />
@@ -259,10 +308,12 @@ type RowDialogKind = "dismiss" | "reappoint" | "appos" | "pos" | "person" | "del
  * 고른 건이 없거나 그 건에 할 수 없는 작업이면 흐리게 두고, 마우스를 올리면 이유를 알려 준다.
  */
 function RosterActions({
+  termMode,
   selected: r,
   onClear,
   onOpen,
 }: {
+  termMode: RosterOptions["termMode"];
   selected: RosterRow;
   onClear: () => void;
   onOpen: (kind: RowDialogKind, row: RosterRow) => void;
@@ -270,7 +321,9 @@ function RosterActions({
   const ended = r && !r.active ? "이미 해촉된 건입니다" : null;
   const reasons: Record<RowDialogKind, string | null> = {
     reappoint:
-      ended ?? (r && r.type !== "APPOINTED" ? "당연직은 연임하지 않습니다" : r && !r.expireDue ? "만료 예정일이 없습니다" : null),
+      ended ??
+      reappointBlock(termMode) ??
+      (r && r.type !== "APPOINTED" ? "당연직은 연임하지 않습니다" : r && !r.expireDue ? "만료 예정일이 없습니다" : null),
     appos: ended,
     pos: ended,
     person: r && !r.personEdit ? "다른 담당자 위원회에도 위촉된 인물이라 수정할 수 없습니다" : null,
@@ -310,6 +363,42 @@ function RosterActions({
   );
 }
 
+/**
+ * 회의 종료 일괄 해촉 (회의별 위촉 위원회) — 고른 회의로 위촉된 재임 중 위원을 한꺼번에 해촉한다.
+ * 해촉일 기본값은 그 위원들의 심의 종료일(가장 늦은 날), 사유는 임기만료.
+ */
+function MeetingDismissDialog({ meetings, onOpenChange }: { meetings: MeetingOption[]; onOpenChange: (o: boolean) => void }) {
+  const [meetingId, setMeetingId] = useState(meetings[0]?.id ?? "");
+  const picked = meetings.find((m) => m.id === meetingId);
+  const [endDate, setEndDate] = useState(meetings[0]?.endDue ?? meetings[0]?.date ?? "");
+  return (
+    <FormDialog
+      open
+      onOpenChange={onOpenChange}
+      title="회의 종료 해촉"
+      description="안건 심의가 끝난 회의로 위촉된 위원을 한꺼번에 해촉합니다. 사유는 '임기만료'로 남습니다."
+      action={dismissByMeeting}
+      submitLabel={picked ? `${picked.activeCount}명 해촉` : "해촉"}
+    >
+      <FormField name="meeting_id" label="회의" required>
+        <SelectField
+          name="meeting_id"
+          value={meetingId}
+          onValueChange={(v) => {
+            setMeetingId(v);
+            const m = meetings.find((x) => x.id === v);
+            if (m) setEndDate(m.endDue ?? m.date);
+          }}
+          options={meetings.map((m) => ({ value: m.id, label: `${m.label} — 재임 ${m.activeCount}명` }))}
+        />
+      </FormField>
+      <FormField name="appoint_end" label="해촉일 (심의 종료일)" hint="기본값은 위촉할 때 넣은 심의 종료일입니다." required>
+        <Input id="appoint_end" name="appoint_end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
+      </FormField>
+    </FormDialog>
+  );
+}
+
 function DismissDialog({ row, today, onOpenChange }: { row: RosterRow; today: string; onOpenChange: (o: boolean) => void }) {
   return (
     <FormDialog open onOpenChange={onOpenChange} title={`해촉 — ${row.name}`} action={dismissAppoint} submitLabel="해촉">
@@ -346,7 +435,7 @@ function ReappointDialog({
   options: RosterOptions;
   onOpenChange: (o: boolean) => void;
 }) {
-  const next = row.expireDue ? nextTermDates(parseDate(row.expireDue), options.termYr) : null;
+  const next = row.expireDue && options.termYr ? nextTermDates(parseDate(row.expireDue), options.termYr) : null;
   return (
     <FormDialog open onOpenChange={onOpenChange} title={`연임 — ${row.name}`} action={reappoint} submitLabel="연임">
       <input type="hidden" name="appoint_id" value={row.appointId} />

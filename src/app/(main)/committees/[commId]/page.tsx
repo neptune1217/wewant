@@ -21,8 +21,9 @@ import { reappointCount, type AppointLite } from "@/lib/rules/appoint-rules";
 import { commStatus, formatCapacity, isUnderCapacity } from "@/lib/rules/comm-rules";
 import { appointDeletePlan } from "@/lib/rules/delete-rules";
 import { dDay, formatDate } from "@/lib/rules/term";
+import { termModeLabel } from "@/lib/rules/term-mode-rules";
 import { Meetings, type MeetingRow } from "./meetings";
-import { Roster, type RosterRow } from "./roster";
+import { Roster, type MeetingOption, type RosterRow } from "./roster";
 import { loadCommFormOptions, toCommEditPayload } from "../comm-options";
 import { CommStatusBadge } from "../comm-status-badge";
 import { AccessRequestPanel } from "./access-request-panel";
@@ -83,8 +84,15 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
         comm.comm_activ && isUnderCapacity(comm._count.appoints, comm.member_cap_min) ? " (정원 미달)" : ""
       }`,
     ],
-    ["임기", `${comm.term_yr}년`],
-    ["연임 가능횟수", comm.reappoint_num === 0 ? "연임 불가" : `${comm.reappoint_num}회`],
+    ["임기", termModeLabel(comm.term_mode, comm.term_yr)],
+    [
+      "연임 가능횟수",
+      comm.term_mode !== "FIXED" || comm.reappoint_num === null
+        ? "해당 없음"
+        : comm.reappoint_num === 0
+          ? "연임 불가"
+          : `${comm.reappoint_num}회`,
+    ],
     [
       "승인",
       comm.comm_approved
@@ -175,13 +183,16 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
         <Roster
           rows={await loadRosterRows(comm.comm_id, user, canEditRecords)}
           canEdit={canEditRecords}
+          termMode={comm.term_mode}
           options={
             canEditRecords
               ? {
                   commId: comm.comm_id,
                   commActive: comm.comm_activ,
+                  termMode: comm.term_mode,
                   termYr: comm.term_yr,
                   reappointNum: comm.reappoint_num,
+                  meetings: comm.term_mode === "PER_MEETING" ? await loadMeetingOptions(comm.comm_id) : [],
                   memberCap: comm.member_cap,
                   today: formatDate(todayKST()),
                   apposOptions: (
@@ -204,6 +215,31 @@ export default async function CommitteeDetailPage({ params }: PageProps<"/commit
       </div>
     </section>
   );
+}
+
+/** 회의별 위촉: 위촉할 회의 선택지와 회의 종료 해촉용 인원·심의 종료일 (최근 회의 먼저) */
+async function loadMeetingOptions(commId: string): Promise<MeetingOption[]> {
+  const meetings = await prisma.tB_Meeting.findMany({
+    where: { comm_id: commId },
+    orderBy: [{ meeting_date: "desc" }, { meeting_id: "desc" }],
+    select: {
+      meeting_id: true,
+      meeting_name: true,
+      meeting_date: true,
+      appoints: { where: { appoint_activ: true }, select: { expire_due: true } },
+    },
+  });
+  return meetings.map((m) => {
+    const ends = m.appoints.map((a) => a.expire_due).filter((d): d is Date => d !== null);
+    const endDue = ends.length ? new Date(Math.max(...ends.map((d) => d.getTime()))) : null;
+    return {
+      id: m.meeting_id,
+      label: `${formatDate(m.meeting_date)} · ${m.meeting_name}`,
+      date: formatDate(m.meeting_date),
+      activeCount: m.appoints.length,
+      endDue: endDue ? formatDate(endDue) : null,
+    };
+  });
 }
 
 /** 회의내역 행 (열람 권한이 있으면 모두 볼 수 있는 정보) */
