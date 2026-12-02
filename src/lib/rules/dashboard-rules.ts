@@ -78,3 +78,16 @@ export function memberRatios(members: { gender: "MALE" | "FEMALE"; isPublic: boo
     privatePct: total === 0 ? 0 : 100 - percent(pub, total),
   };
 }
+
+/** 임기만료 구간별 인원 — 지남 / 7일 이하 / 8~30일 / 31~60일 (한 사람은 한 구간에만) */
+export function expiryLevelCounts(alerts: { level: ExpiryLevel }[]): Record<ExpiryLevel, number> {
+  const out: Record<ExpiryLevel, number> = { OVERDUE: 0, D7: 0, D30: 0, D60: 0 };
+  for (const a of alerts) out[a.level]++;
+  return out;
+}
+
+/** 위원회의 그 해 회의 실적: 개최 횟수와 가장 최근 회의일 ("YYYY-MM-DD") */
+export function yearMeetingStat(meetingDates: string[], year: number): { count: number; lastDate: string | null } {
+  const inYear = meetingDates.filter((d) => d.startsWith(`${year}-`)).sort();
+  return { count: inYear.length, lastDate: inYear.at(-1) ?? null };
+}

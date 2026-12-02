@@ -66,7 +66,7 @@ test("부서B 열람 요청 → 부서A 승인 → 부서B는 읽기 전용(수�
   await clickUntilVisible(a.getByRole("button", { name: "승인", exact: true }), approve);
   await expect(approve.getByLabel("열람 기간 (일)")).toHaveValue("7");
   await approve.getByRole("button", { name: "승인", exact: true }).click();
-  await expect(a.getByText("처리할 요청이 없습니다.")).toBeVisible();
+  await expect(a.getByText("처리할 일이 없습니다")).toBeVisible();
 
   // 부서B: 알림에 승인 결과, 이제 상세가 보이지만 읽기 전용
   await b.goto("/");

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  expiryLevelCounts,
+  yearMeetingStat,
   ALERT_WINDOW_DAYS,
   expiryAlerts,
   expiryLevel,
@@ -96,5 +98,27 @@ describe("구성 비율", () => {
     expect(percent(2, 3)).toBe(67);
     expect(percent(1, 8)).toBe(13);
     expect(percent(0, 0)).toBe(0);
+  });
+});
+
+describe("임기만료 구간별 인원 (지남·7일·30일·60일 — 겹치지 않게)", () => {
+  it("단계마다 따로 센다", () => {
+    expect(
+      expiryLevelCounts([{ level: "OVERDUE" }, { level: "D7" }, { level: "D7" }, { level: "D60" }]),
+    ).toEqual({ OVERDUE: 1, D7: 2, D30: 0, D60: 1 });
+    expect(expiryLevelCounts([])).toEqual({ OVERDUE: 0, D7: 0, D30: 0, D60: 0 });
+  });
+});
+
+describe("위원회별 올해 회의 실적", () => {
+  it("올해 열린 회의 수와 가장 최근 회의일", () => {
+    expect(yearMeetingStat(["2026-03-12", "2025-12-01", "2026-07-08", "2026-06-20"], 2026)).toEqual({
+      count: 3,
+      lastDate: "2026-07-08",
+    });
+  });
+  it("올해 회의가 없으면 0회, 최근 회의일 없음", () => {
+    expect(yearMeetingStat(["2025-11-14"], 2026)).toEqual({ count: 0, lastDate: null });
+    expect(yearMeetingStat([], 2026)).toEqual({ count: 0, lastDate: null });
   });
 });
