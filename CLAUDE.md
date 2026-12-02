@@ -152,6 +152,7 @@
 - `next.config.ts`: `output: "standalone"`, `distDir`는 `NEXT_DIST_DIR`(Playwright는 `.next-e2e`)
 - Playwright: `npm run e2e` — 테스트 전용 DB `wewant_e2e`를 매번 지우고 다시 만든 뒤(이름 확인 후) 포트 3100에서 실행. Prisma는 AI가 `migrate reset`을 실행하면 막으므로 `drop database` + `migrate deploy`로 한다
 - 백업 스크립트 `scripts/backup.sh`·`backup-loop.sh`·`restore.sh`는 LF 줄바꿈 유지(`.gitattributes`)
+- **설치 꾸러미** `kit/`: `꾸러미만들기.ps1`(이미지·.env·최신 백업 `wewant_YYYYMMDD_HHMM.dump`를 `C:\wewant-kit`로 묶음) + 받는 PC용 `설치/시작/종료/백업.bat`(**영어만** — UTF-8 한글이 든 bat는 cmd가 줄을 잘못 읽음) → `wewant.ps1`(UTF-8 BOM, 실제 작업). 설치는 db·backup 켜기 → restore.sh로 데이터 복원 → `compose up`(migrate는 변경 없음·시드 건너뜀)
 
 ## 디자인 시스템 (2026-11-30 리뉴얼 — Deep Indigo Minimalism)
 - **색은 `src/app/globals.css` 토큰으로만** 쓴다(화면 코드에 색 코드·`amber-500` 같은 기본 색 이름을 직접 쓰지 않는다). 브랜드 `brand`(#110478)·`brand-navy`·`primary-hover`·`brand-accent`(포커스 링)·`brand-soft`·`selected`, 의미 색 `success`·`warning`·`destructive`·`info`와 각 `-soft` 배경. 예외: 그래프 색은 `src/lib/chart-colors.ts`(사용자 지정)
