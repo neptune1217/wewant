@@ -25,6 +25,10 @@ if (-not (Test-Path ".env")) { throw ".env가 없습니다. 운영 서버를 설
 if ((Test-Path $OutDir) -and (Get-ChildItem $OutDir -Force | Select-Object -First 1)) {
   throw "$OutDir 폴더가 비어 있지 않습니다. 다른 폴더를 -OutDir로 지정하거나 비운 뒤 다시 실행하세요."
 }
+# 소스코드.zip은 커밋된 내용만 담는다 — 고친 채 커밋하지 않은 파일이 있으면 알려 준다
+if (git status --porcelain) {
+  Write-Host "주의: 커밋하지 않은 변경이 있습니다. 소스코드.zip에는 마지막 커밋까지만 들어갑니다." -ForegroundColor Yellow
+}
 
 Step "1/5 프로그램 이미지 만들기 (지금 코드 기준)"
 Run docker @("compose", "build")
@@ -45,6 +49,9 @@ Copy-Item "docker-compose.yml", ".env" -Destination $OutDir
 Copy-Item "scripts\*.sh" -Destination "$OutDir\scripts"
 Copy-Item $dump.FullName -Destination "$OutDir\backups"
 Copy-Item "kit\*.bat", "kit\wewant.ps1", "kit\읽어주세요.txt" -Destination $OutDir
+# 이어서 개발할 사람을 위한 소스코드 (마지막 커밋 기준, .env·빌드 결과·node_modules는 빠짐)
+Run git @("archive", "--format=zip", "-o", "$OutDir\소스코드.zip", "HEAD")
+Write-Host "   소스코드: $(git log -1 --format='%h %s')"
 
 Step "4/5 프로그램 이미지를 파일로 저장 (몇 분 걸립니다)"
 Run docker @("save", "-o", "$OutDir\wewant-images.tar", "wewant-app", "wewant-tools", "postgres:17-alpine")
